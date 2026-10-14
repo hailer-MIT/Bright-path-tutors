@@ -1,25 +1,21 @@
 import { createHash } from "crypto";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
-
-export function webhookSecret(): string {
-  const key = process.env["TELEGRAM_API_KEY"];
-  if (!key) throw new Error("TELEGRAM_API_KEY is not configured");
-  return createHash("sha256").update(`telegram-webhook:${key}`).digest("base64url");
+function botToken(): string {
+  const t = process.env["TELEGRAM_BOT_TOKEN"];
+  if (!t) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
+  return t;
 }
 
+// Secret Telegram echoes in X-Telegram-Bot-Api-Secret-Token; derived so no extra env var is needed.
+export function webhookSecret(): string {
+  return createHash("sha256").update(`telegram-webhook:${botToken()}`).digest("base64url");
+}
+
+// Direct Telegram Bot API call (portable: works on Lovable, Railway, anywhere).
 export async function tg(method: string, body: Record<string, unknown>) {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const tgKey = process.env["TELEGRAM_API_KEY"];
-  if (!lovableKey) throw new Error("LOVABLE_API_KEY is not configured");
-  if (!tgKey) throw new Error("TELEGRAM_API_KEY is not configured");
-  const res = await fetch(`${GATEWAY_URL}/${method}`, {
+  const res = await fetch(`https://api.telegram.org/bot${botToken()}/${method}`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${lovableKey}`,
-      "X-Connection-Api-Key": tgKey,
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const text = await res.text();
