@@ -13,7 +13,7 @@ export const Route = createFileRoute("/demo/admin")({
 const checkLabels = { degree: "Degree", experience: "Experience", references: "References", background: "Background check" } as const;
 
 function Admin() {
-  const [selected, setSelected] = useState(applications[0]);
+  const [selected, setSelected] = useState(applications[0]!);
   const [pays, setPays] = useState(payments);
   const revenue = pays.filter((p) => p.status === "Confirmed").reduce((s, p) => s + p.amount, 0);
   const bgOk = selected.checks.background;

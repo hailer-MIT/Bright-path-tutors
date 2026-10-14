@@ -11,7 +11,7 @@ export const Route = createFileRoute("/demo/parent")({
 
 function Parent() {
   const [idx, setIdx] = useState(0);
-  const c = children[idx];
+  const c = children[idx]!;
   const mine = upcomingSessions.filter((s) => s.student === c.name);
   return (
     <div className="space-y-6">

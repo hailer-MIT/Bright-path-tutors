@@ -11,13 +11,14 @@ export const Route = createFileRoute("/demo/student")({
 });
 
 function Student() {
-  const me = children[0];
+  const me = children[0]!;
   const mine = upcomingSessions.filter((s) => s.student === me.name);
+  const next = mine[0]!;
   return (
     <div className="space-y-6">
       <DashHeader title="Hi, Ruth" text="Your classes and progress." />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Next class" value={mine[0].when.split(",")[1]?.trim() ?? mine[0].when} />
+        <Stat label="Next class" value={next.when.split(",")[1]?.trim() ?? next.when} />
         <Stat label="Average score" value={`${me.avgScore}`} hint="Best yet!" />
         <Stat label="Attendance" value={`${me.attendance}%`} />
       </div>

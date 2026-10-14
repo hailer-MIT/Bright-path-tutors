@@ -31,6 +31,7 @@ function SessionTimer({ minutes }: { minutes: number }) {
 
 function Teacher() {
   const mine = upcomingSessions.filter((s) => s.tutor === "Dawit Mekonnen");
+  const next = mine[0]!;
   const gross = 14400;
   return (
     <div className="space-y-6">
@@ -40,12 +41,12 @@ function Teacher() {
         <Stat label="Earnings (after commission)" value={`${(gross * (1 - COMMISSION)).toLocaleString()} ETB`} hint="Paid out every Friday" />
         <Stat label="Rating" value="4.9★" />
       </div>
-      <Panel title="Next session" action={<StatusBadge status={mine[0].status} />}>
-        <p className="font-medium">{mine[0].subject} with {mine[0].student}</p>
-        <p className="text-sm text-muted-foreground">{mine[0].when} · {mine[0].duration} min</p>
+      <Panel title="Next session" action={<StatusBadge status={next.status} />}>
+        <p className="font-medium">{next.subject} with {next.student}</p>
+        <p className="text-sm text-muted-foreground">{next.when} · {next.duration} min</p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-          <SessionTimer minutes={mine[0].duration} />
-          <Button asChild><a href={`https://${mine[0].link}`} target="_blank" rel="noreferrer"><Video /> Open Google Meet</a></Button>
+          <SessionTimer minutes={next.duration} />
+          <Button asChild><a href={`https://${next.link}`} target="_blank" rel="noreferrer"><Video /> Open Google Meet</a></Button>
         </div>
       </Panel>
       <Panel title="After class: log attendance & note">
