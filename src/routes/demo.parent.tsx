@@ -23,7 +23,7 @@ function Parent() {
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Attendance" value={`${c.attendance}%`} />
-        <Stat label="Average score" value={`${c.avgScore}`} hint={`+${c.trend.at(-1)! - c.trend[0]} since start`} />
+        <Stat label="Average score" value={`${c.avgScore}`} hint={`+${c.trend.at(-1)! - c.trend[0]!} since start`} />
         <Stat label="Grade band" value={c.band} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
