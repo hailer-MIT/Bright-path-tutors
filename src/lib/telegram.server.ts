@@ -64,14 +64,13 @@ export const screens: Record<string, Screen> = {
 
 export function keyboard(buttons: [string, string][]) {
   const rows: { text: string; callback_data: string }[][] = [];
-  buttons.forEach(([text, data], i) => {
-    if (i % 2 === 0) rows.push([]);
-    rows[rows.length - 1].push({ text, callback_data: data });
-  });
+  for (let i = 0; i < buttons.length; i += 2) {
+    rows.push(buttons.slice(i, i + 2).map(([text, data]) => ({ text, callback_data: data })));
+  }
   return { inline_keyboard: rows };
 }
 
 export async function sendScreen(chatId: number, key: string, prefix = "") {
-  const s = screens[key] ?? screens.menu;
+  const s = screens[key] ?? (screens["menu"] as Screen);
   return tg("sendMessage", { chat_id: chatId, text: prefix + s.text, reply_markup: keyboard(s.buttons) });
 }
