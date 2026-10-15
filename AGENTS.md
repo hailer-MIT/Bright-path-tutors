@@ -12,4 +12,5 @@
 ## Project rules
 - Demo data lives in `src/lib/demo-data.ts`; the current build is a clickable demo with no backend — replace with Lovable Cloud tables when v1 starts.
 - Public marketing pages wrap content in `PublicPage` (src/components/site-chrome.tsx); role dashboards live under the `/demo` layout route so the sidebar is shared.
-- Telegram bot: webhook at src/routes/api/public/telegram/webhook.ts (secret derived from TELEGRAM_API_KEY), bot logic in src/lib/telegram.server.ts; tables are service-role only — browser goes through server functions.
+- Telegram bot: webhook at src/routes/api/public/telegram/webhook.ts (calls api.telegram.org directly with TELEGRAM_BOT_TOKEN; webhook secret derived from it), bot logic in src/lib/telegram.server.ts; tables are service-role only — browser goes through server functions.
+- Railway/Node deploys use `build:node` (NITRO_PRESET=node-server); see DEPLOY.md — default build targets Cloudflare.
