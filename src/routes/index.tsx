@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { PublicPage } from "@/components/site-chrome";
 import { testimonials, tutors } from "@/lib/demo-data";
 import hero from "@/assets/hero.jpg";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -27,6 +30,16 @@ const pillars = [
 ];
 
 function Home() {
+  const [lang, setLang] = useState<"en" | "am">("en");
+  // Approved testimonials are public (RLS); falls back to sample ones until loaded.
+  const live = useQuery({
+    queryKey: ["testimonials"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("testimonials").select("id, author_name, body_en, body_am").eq("approved", true).order("created_at", { ascending: false }).limit(6);
+      if (error) throw error;
+      return data;
+    },
+  });
   return (
     <PublicPage>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-16 md:grid-cols-2 md:pt-20">
@@ -97,12 +110,20 @@ function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-8">
-        <h2 className="text-3xl font-semibold">What families say</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-3xl font-semibold">What families say</h2>
+          <div className="flex gap-1 rounded-full border p-1 text-sm" role="group" aria-label="Testimonial language">
+            {(["en", "am"] as const).map((l) => (
+              <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} className={`rounded-full px-3 py-1 ${lang === l ? "bg-primary text-primary-foreground" : ""}`}>{l === "en" ? "English" : "አማርኛ"}</button>
+            ))}
+          </div>
+        </div>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {testimonials.map((t) => (
-            <figure key={t.name} className="rounded-2xl bg-primary p-6 text-primary-foreground">
+          {(live.data && live.data.length > 0 ? live.data.map((t) => ({ key: t.id, text: (lang === "am" ? t.body_am : t.body_en) ?? t.body_en ?? t.body_am ?? "", by: t.author_name }))
+            : testimonials.map((t) => ({ key: t.name, text: t.text, by: `${t.name} · ${t.role}` }))).map((t) => (
+            <figure key={t.key} className="rounded-2xl bg-primary p-6 text-primary-foreground">
               <blockquote className="font-display text-lg leading-snug">“{t.text}”</blockquote>
-              <figcaption className="mt-4 text-sm opacity-80">{t.name} · {t.role}</figcaption>
+              <figcaption className="mt-4 text-sm opacity-80">{t.by}</figcaption>
             </figure>
           ))}
         </div>

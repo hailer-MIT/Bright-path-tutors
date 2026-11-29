@@ -3,6 +3,7 @@ import { GraduationCap, Menu } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BRAND } from "@/lib/demo-data";
+import { useSession } from "@/hooks/use-session";
 
 const nav = [
   { to: "/tutors", label: "Find a tutor" },
@@ -25,6 +26,10 @@ export function Logo() {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { session } = useSession();
+  const account = session
+    ? <Link to="/account" onClick={() => setOpen(false)}>My account</Link>
+    : <Link to="/auth" onClick={() => setOpen(false)}>Sign in</Link>;
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
@@ -38,6 +43,7 @@ export function SiteHeader() {
         </nav>
         <div className="hidden items-center gap-2 md:flex">
           <Button variant="ghost" asChild><Link to="/apply">Teach with us</Link></Button>
+          <Button variant="outline" asChild>{account}</Button>
           <Button asChild><Link to="/demo">Open demo</Link></Button>
         </div>
         <button className="md:hidden" aria-label="Menu" onClick={() => setOpen(!open)}><Menu /></button>
@@ -48,6 +54,7 @@ export function SiteHeader() {
             <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="block py-2 text-sm">{n.label}</Link>
           ))}
           <Link to="/apply" onClick={() => setOpen(false)} className="block py-2 text-sm">Teach with us</Link>
+          <Button variant="outline" asChild className="mt-2 w-full">{account}</Button>
           <Button asChild className="mt-2 w-full"><Link to="/demo">Open demo</Link></Button>
         </div>
       )}
