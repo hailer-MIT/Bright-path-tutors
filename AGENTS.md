@@ -10,9 +10,14 @@
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Demo data lives in `src/lib/demo-data.ts`; the current build is a clickable demo with no backend — replace with Lovable Cloud tables when v1 starts.
+- Demo data lives in `src/lib/demo-data.ts`; real data (Telegram chats/messages, tutor applications) lives in Lovable Cloud tables that are service-role only — browser reaches them via server functions in src/lib/*.functions.ts.
 - Public marketing pages wrap content in `PublicPage` (src/components/site-chrome.tsx); role dashboards live under the `/demo` layout route so the sidebar is shared.
-- Telegram bot: webhook at src/routes/api/public/telegram/webhook.ts (calls api.telegram.org directly with TELEGRAM_BOT_TOKEN; webhook secret derived from it), bot logic in src/lib/telegram.server.ts; tables are service-role only — browser goes through server functions.
-- Railway/Node deploys use `build:node` (NITRO_PRESET=node-server); see DEPLOY.md — default build targets Cloudflare.
-- Auth: Lovable Cloud email/password; signed-in pages live under src/routes/_authenticated/ (ssr:false gate). Roles in public.user_roles via has_role(); first signup becomes admin (trigger), others parent — never store roles on profiles.
-- Account/admin server functions in src/lib/account.functions.ts use requireSupabaseAuth + assertAdmin (src/lib/roles.server.ts); Telegram list/send functions are admin-only.
+- Telegram bot: webhook at src/routes/api/public/telegram/webhook.ts (calls Telegram through the Lovable connector gateway with LOVABLE_API_KEY + TELEGRAM_API_KEY; webhook secret derived from TELEGRAM_API_KEY), bot logic in src/lib/telegram.server.ts; tables are service-role only — browser goes through server functions.
+- Live admin server functions fail closed through `src/lib/admin-access.ts` until verified sessions and separately protected roles are implemented; public `/demo` dashboards must show sample data only.
+- Legacy Telegram `is_admin` flags are untrusted because they were self-assigned; never use them for private notifications or permissions. Restore alerts only through verified account linking.
+- Target production is Cloudflare Workers Paid before public launch, managed Neon PostgreSQL and Better Auth, adding private R2 storage when uploads begin; keep `build:node` (NITRO_PRESET=node-server) as the portable backup. Revisit self-managed Hetzner only when measured costs and an available maintainer justify it. Without database settings the server keeps static demo mode; see DEPLOY.md.
+- All bot/application storage goes through src/lib/store.server.ts: Neon via DATABASE_URL when set (external hosts), else Lovable Cloud; Neon schema is database/neon-setup.sql (keep in sync with drizzle migrations) — keeps the app portable between databases.
+- Portable accounts use request-scoped Better Auth, the supported Kysely adapter and server-only Neon transport (direct DATABASE_URL on external hosts, else the Lovable gateway); HTTP interactive transactions are rejected, and cross-table lifecycle writes use SQL triggers or single-statement CTEs for atomicity.
+- Better Auth roles are in protected bpt_roles, separate from profiles; every private account/admin function validates a verified cookie session and authorizes the action independently of the _member UI gate. Existing legacy admin functions remain closed.
+- Account schema changes are additive and versioned in database/; do not alter managed neon_auth tables. Account secrets, email delivery and external-host credential wiring must be verified before enabling registration.
+- Account email transport lives in a server-only helper with explicit provider selection and fixed documented endpoints; missing credentials or provider rejection never fall back to another sender, preserving security and hosting portability.

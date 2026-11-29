@@ -1,162 +1,58 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertAdmin } from "./roles.server";
 
-
-
-export const getMe = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const [{ data: profile }, { data: roles }] = await Promise.all([
-      context.supabase.from("profiles").select("display_name, language").eq("id", context.userId).maybeSingle(),
-      context.supabase.from("user_roles").select("role").eq("user_id", context.userId),
-    ]);
-    return {
-      userId: context.userId,
-      email: (context.claims["email"] as string | undefined) ?? null,
-      displayName: profile?.display_name ?? null,
-      language: (profile?.language ?? "en") as "en" | "am",
-      roles: (roles ?? []).map((r) => r.role),
-    };
-  });
-
-export const updateProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ displayName: z.string().trim().min(1).max(80), language: z.enum(["en", "am"]) }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("profiles")
-      .update({ display_name: data.displayName, language: data.language, updated_at: new Date().toISOString() })
-      .eq("id", context.userId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-export const applicationSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
-  phone: z.string().trim().min(6).max(30),
-  telegramUsername: z.string().trim().max(40).optional(),
-  subjects: z.array(z.string().max(60)).min(1).max(20),
-  yearsExperience: z.number().int().min(0).max(60),
-  bio: z.string().max(2000).optional(),
-  references: z.string().max(2000).optional(),
+export const getAccountState = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  const { accountsConfigured, readAccount } = await import("./accounts.server");
+  setResponseHeader("Cache-Control", "private, no-store");
+  return { configured: accountsConfigured(), account: await readAccount(getRequest().headers) };
 });
-
-export const submitApplication = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => applicationSchema.parse(d))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("tutor_applications").insert({
-      user_id: context.userId,
-      full_name: data.fullName,
-      phone: data.phone,
-      telegram_username: data.telegramUsername || null,
-      subjects: data.subjects,
-      years_experience: data.yearsExperience,
-      bio: data.bio || null,
-      references_text: data.references || null,
-    });
-    if (error) throw new Error(error.message);
+export const getPersonalAccount = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  const { requireAccount } = await import("./accounts.server");
+  const { accountSql } = await import("./account-db.server");
+  setResponseHeader("Cache-Control", "private, no-store");
+  const account = await requireAccount(getRequest().headers);
+  const profile = await accountSql("select display_name, photo_reference, preferences from public.bpt_profiles where user_id=$1 limit 1", [account.user.id]);
+  const family = await accountSql("select r.id, u.name as student_name from public.bpt_family_relationships r join public.bpt_user u on u.id=r.student_id where r.parent_id=$1 and r.status='accepted' order by r.created_at desc limit 50", [account.user.id]);
+  const invites = await accountSql("select i.id,u.name as parent_name from public.bpt_family_invitations i join public.bpt_user u on u.id=i.parent_id where i.student_email=lower($1) and i.status='pending' and i.expires_at>now() order by i.created_at desc limit 50", [account.user.email]);
+  const p = profile.rows[0];
+  const preferences = p?.["preferences"] as { language?: string } | undefined;
+  return { account, profile: p ? { displayName: String(p["display_name"]), photoReference: p["photo_reference"] ? String(p["photo_reference"]) : null, language: preferences?.language === "am" ? "am" : "en" } : null,
+    family: family.rows.map((r) => ({ id: String(r["id"]), studentName: String(r["student_name"]) })),
+    invites: invites.rows.map((r) => ({ id: String(r["id"]), parentName: String(r["parent_name"]) })) };
+});
+export const savePersonalProfile = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ displayName: z.string().trim().min(2).max(120), language: z.enum(["en", "am"]) }).parse(d))
+  .handler(async ({ data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    const { accountSql } = await import("./account-db.server");
+    const { user } = await requireAccount(getRequest().headers);
+    await accountSql("update public.bpt_profiles set display_name=$2,preferences=jsonb_build_object('language',$3::text),updated_at=now() where user_id=$1 returning user_id", [user.id, data.displayName, data.language]);
     return { ok: true };
   });
-
-export const myApplications = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.from("tutor_applications")
-      .select("id, subjects, status, created_at").eq("user_id", context.userId).order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data;
-  });
-
-export const listApplications = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const { data, error } = await context.supabase.from("tutor_applications")
-      .select("id, full_name, phone, telegram_username, subjects, years_experience, bio, references_text, status, created_at")
-      .order("created_at", { ascending: false }).limit(100);
-    if (error) throw new Error(error.message);
-    return data;
-  });
-
-export const reviewApplication = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { data: app, error } = await context.supabase.from("tutor_applications")
-      .update({ status: data.status, reviewed_by: context.userId, reviewed_at: new Date().toISOString() })
-      .eq("id", data.id).eq("status", "pending").select("user_id").maybeSingle();
-    if (error) throw new Error(error.message);
-    if (!app) throw new Error("Application not found or already reviewed");
-    if (data.status === "approved") {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error: rErr } = await supabaseAdmin.from("user_roles").upsert({ user_id: app.user_id, role: "teacher" }, { onConflict: "user_id,role" });
-      if (rErr) throw new Error(rErr.message);
-    }
+export const inviteStudent = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ email: z.string().trim().email().max(254) }).parse(d))
+  .handler(async ({ data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    const { accountSql } = await import("./account-db.server");
+    const account = await requireAccount(getRequest().headers);
+    if (!account.roles.includes("parent")) throw new Error("Parent access required.");
+    if (account.user.email.toLowerCase() === data.email.toLowerCase()) throw new Error("Choose another account.");
+    const result = await accountSql("insert into public.bpt_family_invitations(parent_id,student_email) select $1,lower($2) where (select count(*) from public.bpt_family_invitations where parent_id=$1 and created_at>now()-interval '1 day')<10 on conflict(parent_id,student_email) do nothing returning id", [account.user.id, data.email]);
+    if (!result.rows.length) throw new Error("This invitation already exists or the daily invitation limit was reached.");
     return { ok: true };
   });
-
-export const listInvitations = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data, error } = await context.supabase.from("family_invitations")
-      .select("id, inviter_id, invitee_email, relation, status, created_at").order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((i) => ({ ...i, sentByMe: i.inviter_id === context.userId }));
-  });
-
-export const sendInvitation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ email: z.string().trim().email().max(200), relation: z.enum(["student", "parent"]) }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("family_invitations")
-      .insert({ inviter_id: context.userId, invitee_email: data.email.toLowerCase(), relation: data.relation });
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-export const respondInvitation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+export const respondToFamilyInvite = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const { data: res, error } = await context.supabase.rpc("respond_family_invitation", { _id: data.id, _accept: data.accept });
-    if (error) throw new Error(error.message);
-    return { status: res };
-  });
-
-export const submitTestimonial = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({
-    authorName: z.string().trim().min(2).max(80),
-    bodyEn: z.string().trim().max(600).optional(),
-    bodyAm: z.string().trim().max(600).optional(),
-  }).refine((v) => !!v.bodyEn || !!v.bodyAm, "Write it in English or Amharic").parse(d))
-  .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("testimonials").insert({
-      author_id: context.userId, author_name: data.authorName, body_en: data.bodyEn || null, body_am: data.bodyAm || null,
-    });
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
-
-export const listPendingTestimonials = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await assertAdmin(context);
-    const { data, error } = await context.supabase.from("testimonials")
-      .select("id, author_name, body_en, body_am, created_at").eq("approved", false).order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
-    return data;
-  });
-
-export const approveTestimonial = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context);
-    const { error } = await context.supabase.from("testimonials").update({ approved: true }).eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+  .handler(async ({ data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    const { accountSql } = await import("./account-db.server");
+    const account = await requireAccount(getRequest().headers);
+    // One SQL statement atomically consumes the invite and creates the relationship.
+    const result = await accountSql("with accepted as (update public.bpt_family_invitations set status=$4 where id=$1 and student_email=lower($2) and status='pending' and expires_at>now() and parent_id<>$3 returning parent_id) insert into public.bpt_family_relationships(parent_id,student_id,status) select parent_id,$3,'accepted' from accepted where $4='accepted' on conflict(parent_id,student_id) do nothing returning id", [data.id, account.user.email, account.user.id, data.accept ? "accepted" : "declined"]);
+    return { ok: true, linked: result.rows.length > 0 };
   });

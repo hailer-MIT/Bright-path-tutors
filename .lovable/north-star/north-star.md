@@ -2,8 +2,8 @@
 
 # North star
 
-Students learn from trusted tutors while their parents see them progress.
+Students get regular lessons from a trusted tutor who helps them progress
 
 ## Metric
 
-Tutoring sessions marked attended each week
+Tutoring lessons marked attended each week

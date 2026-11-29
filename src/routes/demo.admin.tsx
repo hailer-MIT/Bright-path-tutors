@@ -7,15 +7,24 @@ import { DashHeader, Panel, Stat, StatusBadge } from "@/components/dash";
 import { applications, COMMISSION, payments } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/demo/admin")({
+  head: () => ({ meta: [
+    { title: "Admin Demo | Bright Path Tutors" },
+    { name: "description", content: "Sample tutor recruitment and payment administration for Bright Path Tutors." },
+    { property: "og:title", content: "Admin Demo | Bright Path Tutors" },
+    { property: "og:description", content: "Sample tutor recruitment and payment administration for Bright Path Tutors." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Admin,
 });
 
 const checkLabels = { degree: "Degree", experience: "Experience", references: "References", background: "Background check" } as const;
 
 function Admin() {
-  const [selected, setSelected] = useState(applications[0]!);
+  const [selected, setSelected] = useState(applications[0]);
   const [pays, setPays] = useState(payments);
   const revenue = pays.filter((p) => p.status === "Confirmed").reduce((s, p) => s + p.amount, 0);
+  if (!selected) return null;
   const bgOk = selected.checks.background;
   return (
     <div className="space-y-6">
@@ -58,6 +67,10 @@ function Admin() {
         </div>
       </Panel>
 
+      <Panel title="Real applications and Telegram requests">
+        <p className="text-sm text-muted-foreground">Private records are locked until secure administrator accounts are available.</p>
+      </Panel>
+
       <Panel title="Payments & disputes">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -80,3 +93,4 @@ function Admin() {
     </div>
   );
 }
+

@@ -1,23 +1,50 @@
 import { createHash } from "crypto";
 
-function botToken(): string {
-  const t = process.env["TELEGRAM_BOT_TOKEN"];
-  if (!t) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
-  return t;
+// Two modes: Lovable (connector gateway, TELEGRAM_API_KEY) or self-hosted e.g. Railway (TELEGRAM_BOT_TOKEN, direct).
+function directToken(): string | undefined {
+  return process.env["TELEGRAM_BOT_TOKEN"] || undefined;
+}
+function connKey(): string {
+  const k = directToken() ?? process.env["TELEGRAM_API_KEY"];
+  if (!k) throw new Error("TELEGRAM_BOT_TOKEN or TELEGRAM_API_KEY is not configured");
+  return k;
+}
+// True when the server has database access; without it the app runs in static demo mode.
+export { dbKind } from "./store.server";
+import { dbKind } from "./store.server";
+export function hasDb(): boolean {
+  return dbKind() !== "none";
 }
 
-// Secret Telegram echoes in X-Telegram-Bot-Api-Secret-Token; derived so no extra env var is needed.
+// Secret Telegram echoes in X-Telegram-Bot-Api-Secret-Token. TELEGRAM_WEBHOOK_SECRET (self-hosted,
+// set by hand in the setWebhook URL) wins; otherwise derived from the connection key.
 export function webhookSecret(): string {
-  return createHash("sha256").update(`telegram-webhook:${botToken()}`).digest("base64url");
+  const manual = process.env["TELEGRAM_WEBHOOK_SECRET"];
+  if (manual) return manual;
+  return createHash("sha256").update(`telegram-webhook:${connKey()}`).digest("base64url");
 }
 
-// Direct Telegram Bot API call (portable: works on Lovable, Railway, anywhere).
+const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
+
+// Telegram Bot API call through the Lovable connector gateway.
 export async function tg(method: string, body: Record<string, unknown>) {
-  const res = await fetch(`https://api.telegram.org/bot${botToken()}/${method}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const token = directToken();
+  let res: Response;
+  if (token) {
+    res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } else {
+    const lovableKey = process.env["LOVABLE_API_KEY"];
+    if (!lovableKey) throw new Error("LOVABLE_API_KEY is not configured");
+    res = await fetch(`${GATEWAY_URL}/${method}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": connKey(), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
   const text = await res.text();
   if (!res.ok) throw new Error(`Telegram ${method} failed [${res.status}]: ${text}`);
   const json = JSON.parse(text) as { ok: boolean; description?: string; result?: unknown };
@@ -56,6 +83,10 @@ export const screens: Record<string, Screen> = {
   slot_fri: { text: "Request for Fri 16:00 sent to Dawit. We'll confirm here. ✅", buttons: [["⬅️ Menu", "menu"]] },
   slot_sat: { text: "Request for Sat 10:00 sent to Dawit. We'll confirm here. ✅", buttons: [["⬅️ Menu", "menu"]] },
   support: { text: "Write your question below and an admin will reply here within a few hours.", buttons: [["⬅️ Menu", "menu"]] },
+  help: {
+    text: "Here's everything I can do:\n📅 /sessions — upcoming sessions\n📊 /report — weekly progress\n🆘 /support — ask us anything\n/menu — start over any time",
+    buttons: [["📅 My sessions", "sessions"], ["🆘 Support", "support"]],
+  },
 };
 
 export function keyboard(buttons: [string, string][]) {
@@ -66,7 +97,9 @@ export function keyboard(buttons: [string, string][]) {
   return { inline_keyboard: rows };
 }
 
-export async function sendScreen(chatId: number, key: string, prefix = "") {
+export async function sendScreen(chatId: number, key: string, prefix = "", name?: string) {
   const s = screens[key] ?? (screens["menu"] as Screen);
-  return tg("sendMessage", { chat_id: chatId, text: prefix + s.text, reply_markup: keyboard(s.buttons) });
+  // Personalize the sample data with the real person's first name.
+  const text = name ? s.text.replaceAll("Ruth", name) : s.text;
+  return tg("sendMessage", { chat_id: chatId, text: prefix + text, reply_markup: keyboard(s.buttons) });
 }

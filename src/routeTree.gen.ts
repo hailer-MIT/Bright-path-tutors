@@ -10,7 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as MemberRouteImport } from './routes/_member'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -20,14 +20,16 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TutorsRouteImport } from './routes/tutors'
-import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
-import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as MemberAccountRouteImport } from './routes/_member.account'
+import { Route as MemberAdminRouteImport } from './routes/_member.admin'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoAdminRouteImport } from './routes/demo.admin'
 import { Route as DemoParentRouteImport } from './routes/demo.parent'
 import { Route as DemoStudentRouteImport } from './routes/demo.student'
 import { Route as DemoTeacherRouteImport } from './routes/demo.teacher'
 import { Route as DemoTelegramRouteImport } from './routes/demo.telegram'
+import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as ApiPublicAuthSplatRouteImport } from './routes/api/public/auth/$'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,8 +37,8 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const MemberRoute = MemberRouteImport.update({
+  id: '/_member',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -84,15 +86,15 @@ const TutorsRoute = TutorsRouteImport.update({
   path: '/tutors',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+const MemberAccountRoute = MemberAccountRouteImport.update({
   id: '/account',
   path: '/account',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  getParentRoute: () => MemberRoute,
 } as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+const MemberAdminRoute = MemberAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  getParentRoute: () => MemberRoute,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
   id: '/',
@@ -124,6 +126,16 @@ const DemoTelegramRoute = DemoTelegramRouteImport.update({
   path: '/telegram',
   getParentRoute: () => DemoRoute,
 } as any)
+const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
+  id: '/api/public/health',
+  path: '/api/public/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthSplatRoute = ApiPublicAuthSplatRouteImport.update({
+  id: '/api/public/auth/$',
+  path: '/api/public/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -142,14 +154,16 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tutors': typeof TutorsRoute
-  '/account': typeof AuthenticatedAccountRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/account': typeof MemberAccountRoute
+  '/admin': typeof MemberAdminRoute
   '/demo/admin': typeof DemoAdminRoute
   '/demo/parent': typeof DemoParentRoute
   '/demo/student': typeof DemoStudentRoute
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
   '/demo/': typeof DemoIndexRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -162,20 +176,22 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tutors': typeof TutorsRoute
-  '/account': typeof AuthenticatedAccountRoute
-  '/admin': typeof AuthenticatedAdminRoute
+  '/account': typeof MemberAccountRoute
+  '/admin': typeof MemberAdminRoute
   '/demo/admin': typeof DemoAdminRoute
   '/demo/parent': typeof DemoParentRoute
   '/demo/student': typeof DemoStudentRoute
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
   '/demo': typeof DemoIndexRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_member': typeof MemberRouteWithChildren
   '/about': typeof AboutRoute
   '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
@@ -185,14 +201,16 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/tutors': typeof TutorsRoute
-  '/_authenticated/account': typeof AuthenticatedAccountRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_member/account': typeof MemberAccountRoute
+  '/_member/admin': typeof MemberAdminRoute
   '/demo/admin': typeof DemoAdminRoute
   '/demo/parent': typeof DemoParentRoute
   '/demo/student': typeof DemoStudentRoute
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
   '/demo/': typeof DemoIndexRoute
+  '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -216,6 +234,8 @@ export interface FileRouteTypes {
     | '/demo/teacher'
     | '/demo/telegram'
     | '/demo/'
+    | '/api/public/health'
+    | '/api/public/auth/$'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -236,11 +256,13 @@ export interface FileRouteTypes {
     | '/demo/teacher'
     | '/demo/telegram'
     | '/demo'
+    | '/api/public/health'
+    | '/api/public/auth/$'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
+    | '/_member'
     | '/about'
     | '/apply'
     | '/auth'
@@ -250,20 +272,22 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/reset-password'
     | '/tutors'
-    | '/_authenticated/account'
-    | '/_authenticated/admin'
+    | '/_member/account'
+    | '/_member/admin'
     | '/demo/admin'
     | '/demo/parent'
     | '/demo/student'
     | '/demo/teacher'
     | '/demo/telegram'
     | '/demo/'
+    | '/api/public/health'
+    | '/api/public/auth/$'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  MemberRoute: typeof MemberRouteWithChildren
   AboutRoute: typeof AboutRoute
   ApplyRoute: typeof ApplyRoute
   AuthRoute: typeof AuthRoute
@@ -273,6 +297,8 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TutorsRoute: typeof TutorsRoute
+  ApiPublicHealthRoute: typeof ApiPublicHealthRoute
+  ApiPublicAuthSplatRoute: typeof ApiPublicAuthSplatRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -285,11 +311,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated': {
-      id: '/_authenticated'
+    '/_member': {
+      id: '/_member'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      preLoaderRoute: typeof MemberRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -355,19 +381,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TutorsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/account': {
-      id: '/_authenticated/account'
+    '/_member/account': {
+      id: '/_member/account'
       path: '/account'
       fullPath: '/account'
-      preLoaderRoute: typeof AuthenticatedAccountRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof MemberAccountRouteImport
+      parentRoute: typeof MemberRoute
     }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
+    '/_member/admin': {
+      id: '/_member/admin'
       path: '/admin'
       fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof MemberAdminRouteImport
+      parentRoute: typeof MemberRoute
     }
     '/demo/': {
       id: '/demo/'
@@ -411,6 +437,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoTelegramRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/api/public/health': {
+      id: '/api/public/health'
+      path: '/api/public/health'
+      fullPath: '/api/public/health'
+      preLoaderRoute: typeof ApiPublicHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/$': {
+      id: '/api/public/auth/$'
+      path: '/api/public/auth/$'
+      fullPath: '/api/public/auth/$'
+      preLoaderRoute: typeof ApiPublicAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -421,18 +461,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+interface MemberRouteChildren {
+  MemberAccountRoute: typeof MemberAccountRoute
+  MemberAdminRoute: typeof MemberAdminRoute
 }
 
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+const MemberRouteChildren: MemberRouteChildren = {
+  MemberAccountRoute: MemberAccountRoute,
+  MemberAdminRoute: MemberAdminRoute,
 }
 
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+const MemberRouteWithChildren =
+  MemberRoute._addFileChildren(MemberRouteChildren)
 
 interface DemoRouteChildren {
   DemoAdminRoute: typeof DemoAdminRoute
@@ -456,7 +496,7 @@ const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  MemberRoute: MemberRouteWithChildren,
   AboutRoute: AboutRoute,
   ApplyRoute: ApplyRoute,
   AuthRoute: AuthRoute,
@@ -466,6 +506,8 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TutorsRoute: TutorsRoute,
+  ApiPublicHealthRoute: ApiPublicHealthRoute,
+  ApiPublicAuthSplatRoute: ApiPublicAuthSplatRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

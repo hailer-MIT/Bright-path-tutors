@@ -1,78 +1,54 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { LockKeyhole, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageIntro, PublicPage } from "@/components/site-chrome";
-import { supabase } from "@/integrations/supabase/client";
-
+import { PublicPage } from "@/components/site-chrome";
+import { getAccountState } from "@/lib/account.functions";
+import { accountClient } from "@/lib/account-client";
+import { accountHead } from "@/lib/account-meta";
+import { safeAccountRedirect } from "@/lib/account-policy";
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Sign in — Bright Path Tutors" }, { name: "robots", content: "noindex" }] }),
-  component: AuthPage,
+  validateSearch: (s: Record<string, unknown>): { redirect?: "/account" | "/admin" } => ({ redirect: safeAccountRedirect(s["redirect"]) }),
+  loader: () => getAccountState(), head: () => accountHead("Sign in", "Sign in to your Bright Path Tutors account."), component: Auth,
 });
-
-type Mode = "signin" | "signup" | "forgot";
-
-function AuthPage() {
-  const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>("signin");
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
-
-  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const email = String(f.get("email") ?? "").trim();
-    const password = String(f.get("password") ?? "");
-    setBusy(true);
-    try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        navigate({ to: "/account" });
-      } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email, password,
-          options: { emailRedirectTo: window.location.origin, data: { display_name: String(f.get("name") ?? "").trim() } },
-        });
-        if (error) throw error;
-        setSent(`We sent a confirmation link to ${email}. Open it to activate your account.`);
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-        if (error) throw error;
-        setSent(`If ${email} has an account, a reset link is on its way.`);
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
-    } finally { setBusy(false); }
-  };
-
-  const title = mode === "signin" ? "Sign in" : mode === "signup" ? "Create your account" : "Reset your password";
-  return (
-    <PublicPage>
-      <PageIntro eyebrow="Account" title={title} text="Parents, students, tutors and admins all sign in here." />
-      <section className="mx-auto max-w-md px-4">
-        {sent ? (
-          <div className="rounded-2xl border bg-card p-6 text-center">
-            <p>{sent}</p>
-            <Button variant="ghost" className="mt-4" onClick={() => { setSent(null); setMode("signin"); }}>Back to sign in</Button>
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border bg-card p-6">
-            {mode === "signup" && <div className="space-y-2"><Label htmlFor="name">Your name</Label><Input id="name" name="name" required maxLength={80} /></div>}
-            <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required autoComplete="email" /></div>
-            {mode !== "forgot" && <div className="space-y-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "signup" ? "new-password" : "current-password"} /></div>}
-            <Button type="submit" className="w-full" disabled={busy}>{busy ? "Please wait…" : title}</Button>
-            <div className="flex justify-between text-sm">
-              {mode === "signin" ? <>
-                <button type="button" className="text-primary underline" onClick={() => setMode("signup")}>Create account</button>
-                <button type="button" className="text-muted-foreground underline" onClick={() => setMode("forgot")}>Forgot password?</button>
-              </> : <button type="button" className="text-primary underline" onClick={() => setMode("signin")}>I already have an account</button>}
-            </div>
-          </form>
-        )}
-      </section>
-    </PublicPage>
-  );
+function Auth() {
+  const state = Route.useLoaderData(); const search = Route.useSearch(); const router = useRouter(); const queries = useQueryClient();
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState("");
+  const title = mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back";
+  return <PublicPage><section className="mx-auto max-w-md px-4 py-14">
+    <LockKeyhole className="h-8 w-8 text-primary" /><h1 className="mt-5 text-3xl font-semibold">{title}</h1>
+    {state.account?.user.emailVerified ? <div className="mt-6 space-y-4"><p>You are signed in as {state.account.user.name}.</p><Button asChild><Link to="/account">My account</Link></Button></div> : <>
+    {!state.configured && <p role="status" className="mt-5 border-l-2 border-primary bg-muted p-4 text-sm">Account registration is not open yet. Email and security setup is still in progress.</p>}
+    {notice ? <div role="status" className="mt-6 space-y-4"><Mail className="h-6 w-6 text-primary" /><p>{notice}</p><Button variant="outline" onClick={() => { setNotice(""); setMode("login"); }}>Back to sign in</Button></div> :
+    <form className="mt-8 space-y-5" onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true); setError(""); const form = new FormData(e.currentTarget);
+      const email = String(form.get("email")); const password = String(form.get("password") ?? "");
+      try {
+        if (mode === "forgot") {
+          const result = await accountClient.requestPasswordReset({ email, redirectTo: `${window.location.origin}/reset-password` });
+          if (result.error) throw new Error(result.error.message);
+          setNotice("If this email has an account, a password-reset link will arrive shortly.");
+        } else if (mode === "signup") {
+          const result = await accountClient.signUp.email({ email, password, name: String(form.get("name")), callbackURL: `${window.location.origin}/auth` });
+          if (result.error) throw new Error(result.error.message);
+          setNotice("Check your email and confirm your account before signing in.");
+        } else {
+          const result = await accountClient.signIn.email({ email, password });
+          if (result.error) throw new Error(result.error.message);
+          await queries.invalidateQueries({ queryKey: ["account-state"] }); await router.invalidate(); await router.navigate({ to: search.redirect ?? "/account" });
+        }
+      } catch (err) { setError(err instanceof Error ? err.message : "Unable to continue. Try again."); } finally { setBusy(false); }
+    }}>
+      {mode === "signup" && <div className="space-y-2"><Label htmlFor="name">Full name</Label><Input id="name" name="name" required minLength={2} maxLength={120} autoComplete="name" /></div>}
+      <div className="space-y-2"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" required maxLength={254} autoComplete="email" /></div>
+      {mode !== "forgot" && <div className="space-y-2"><Label htmlFor="password">Password</Label><Input id="password" name="password" type="password" required minLength={mode === "signup" ? 12 : 1} maxLength={128} autoComplete={mode === "signup" ? "new-password" : "current-password"} />{mode === "signup" && <p className="text-xs text-muted-foreground">At least 12 characters.</p>}</div>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button className="w-full" disabled={busy || !state.configured} type="submit">{busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : "Sign in"}</Button>
+      <div className="flex flex-wrap justify-between gap-2"><Button type="button" variant="link" className="px-0" onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); }}>{mode === "signup" ? "Already have an account?" : "Create account"}</Button><Button type="button" variant="link" className="px-0" onClick={() => { setMode(mode === "forgot" ? "login" : "forgot"); setError(""); }}>{mode === "forgot" ? "Back to sign in" : "Forgot password?"}</Button></div>
+    </form>}</>}
+  </section></PublicPage>;
 }

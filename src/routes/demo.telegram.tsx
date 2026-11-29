@@ -2,9 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { DashHeader, Panel } from "@/components/dash";
-import { LiveBot } from "@/components/live-bot";
 
 export const Route = createFileRoute("/demo/telegram")({
+  head: () => ({ meta: [
+    { title: "Telegram Demo | Bright Path Tutors" },
+    { name: "description", content: "Explore sample tutoring conversations and the Bright Path Tutors bot." },
+    { property: "og:title", content: "Telegram Demo | Bright Path Tutors" },
+    { property: "og:description", content: "Explore sample tutoring conversations and the Bright Path Tutors bot." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: TelegramDemo,
 });
 
@@ -25,6 +32,17 @@ const start: Msg[] = [
   { from: "bot", text: "⏰ Reminder: Ruth has Maths with Dawit today at 16:00.\nJoin: meet.google.com/abc-defg-hij" },
   { from: "bot", text: "Hi Almaz 👋 What would you like to do?", buttons: ["📅 My sessions", "📊 Weekly report", "🆘 Support"] },
 ];
+
+function LiveBot() {
+  return (
+    <Panel title="Live bot">
+      <p className="text-sm text-muted-foreground">
+        <a className="font-medium text-primary underline" href="https://t.me/BrightPathTutors_Bot" target="_blank" rel="noreferrer">@BrightPathTutors_Bot</a>
+      </p>
+      <p className="mt-3 text-sm text-muted-foreground">Linked chats and outgoing notifications are locked until secure administrator accounts are available.</p>
+    </Panel>
+  );
+}
 
 function TelegramDemo() {
   const [msgs, setMsgs] = useState<Msg[]>(start);
