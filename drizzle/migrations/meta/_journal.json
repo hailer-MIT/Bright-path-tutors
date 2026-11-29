@@ -15,6 +15,13 @@
       "when": 1795952459403,
       "tag": "0001_accounts_roles_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795967912309,
+      "tag": "0002_bot_requests_and_application_compat",
+      "breakpoints": true
     }
   ]
 }

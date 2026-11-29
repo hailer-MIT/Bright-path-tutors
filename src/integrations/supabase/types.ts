@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      bot_requests: {
+        Row: {
+          body: string | null
+          chat_id: number
+          created_at: string
+          id: string
+          kind: string
+          status: string
+        }
+        Insert: {
+          body?: string | null
+          chat_id: number
+          created_at?: string
+          id?: string
+          kind: string
+          status?: string
+        }
+        Update: {
+          body?: string | null
+          chat_id?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          status?: string
+        }
+        Relationships: []
+      }
       family_invitations: {
         Row: {
           created_at: string
@@ -75,22 +102,28 @@ export type Database = {
         Row: {
           chat_id: number
           first_name: string | null
+          is_admin: boolean
           last_seen_at: string
           linked_at: string
+          pending_action: string | null
           username: string | null
         }
         Insert: {
           chat_id: number
           first_name?: string | null
+          is_admin?: boolean
           last_seen_at?: string
           linked_at?: string
+          pending_action?: string | null
           username?: string | null
         }
         Update: {
           chat_id?: number
           first_name?: string | null
+          is_admin?: boolean
           last_seen_at?: string
           linked_at?: string
+          pending_action?: string | null
           username?: string | null
         }
         Relationships: []
@@ -161,8 +194,9 @@ export type Database = {
           reviewed_by: string | null
           status: string
           subjects: string[]
+          telegram: string | null
           telegram_username: string | null
-          user_id: string
+          user_id: string | null
           years_experience: number
         }
         Insert: {
@@ -176,8 +210,9 @@ export type Database = {
           reviewed_by?: string | null
           status?: string
           subjects?: string[]
+          telegram?: string | null
           telegram_username?: string | null
-          user_id: string
+          user_id?: string | null
           years_experience?: number
         }
         Update: {
@@ -191,8 +226,9 @@ export type Database = {
           reviewed_by?: string | null
           status?: string
           subjects?: string[]
+          telegram?: string | null
           telegram_username?: string | null
-          user_id?: string
+          user_id?: string | null
           years_experience?: number
         }
         Relationships: []
