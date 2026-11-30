@@ -4,43 +4,15 @@ import { accountDbConfigured, accountSql, createAccountDatabase } from "./accoun
 import { assertAdmin, assertVerified } from "./account-policy";
 import { accountEmailConfigured, sendAccountEmail } from "./account-email.server";
 
-/** Better Auth rejects a shorter secret at runtime; the gate must agree with it. */
-export const MIN_SECRET_LENGTH = 32;
-
-export function validAccountSecret(value: string | undefined): value is string {
-  return Boolean(value && value.length >= MIN_SECRET_LENGTH);
-}
-
-/** The base URL decides the cookie origin and the callback host, so it must be an absolute http(s) URL. */
-export function validAccountBaseURL(value: string | undefined): value is string {
-  if (!value) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:";
-  } catch {
-    return false;
-  }
-}
-
-/**
- * True only when every part of account sign-in is usable.
- * A present-but-invalid value (short secret, malformed URL) reads as "not configured"
- * so public pages show the setup notice instead of failing.
- */
 export function accountsConfigured() {
-  return Boolean(
-    validAccountSecret(process.env["BETTER_AUTH_SECRET"]) &&
-      validAccountBaseURL(process.env["BETTER_AUTH_URL"]) &&
-      accountDbConfigured() &&
-      accountEmailConfigured(),
-  );
+  return Boolean(process.env["BETTER_AUTH_SECRET"] && process.env["BETTER_AUTH_URL"] && accountDbConfigured() && accountEmailConfigured());
 }
 
 export function createAccounts() {
   if (!accountsConfigured()) throw new Error("Account sign-in is awaiting owner setup.");
   const secret = process.env["BETTER_AUTH_SECRET"];
   const baseURL = process.env["BETTER_AUTH_URL"];
-  if (!validAccountSecret(secret) || !validAccountBaseURL(baseURL)) throw new Error("Account sign-in is awaiting valid owner setup.");
+  if (!secret || secret.length < 32 || !baseURL) throw new Error("Account sign-in is awaiting valid owner setup.");
   return betterAuth({
     secret, baseURL, basePath: "/api/public/auth", trustedOrigins: [baseURL],
     database: kyselyAdapter(createAccountDatabase(), { type: "postgres", transaction: false }),
@@ -55,27 +27,11 @@ export function createAccounts() {
   });
 }
 
-/**
- * Reads the caller's account, or null when signed out.
- * A database or setup failure is reported as signed out: public pages keep rendering
- * and protected pages fall back to the sign-in redirect instead of returning a server error.
- */
 export async function readAccount(headers: Headers) {
   if (!accountsConfigured()) return null;
-  let session: Awaited<ReturnType<ReturnType<typeof createAccounts>["api"]["getSession"]>> | null = null;
-  try {
-    session = await createAccounts().api.getSession({ headers });
-  } catch {
-    // Never log the failure: auth lookups touch session tokens.
-    return null;
-  }
+  const session = await createAccounts().api.getSession({ headers });
   if (!session) return null;
-  let result: Awaited<ReturnType<typeof accountSql>>;
-  try {
-    result = await accountSql("select role from public.bpt_roles where user_id=$1 limit 10", [session.user.id]);
-  } catch {
-    return null;
-  }
+  const result = await accountSql("select role from public.bpt_roles where user_id=$1 limit 10", [session.user.id]);
   return { user: { id: session.user.id, name: session.user.name, email: session.user.email, emailVerified: session.user.emailVerified }, roles: result.rows.map((r) => String(r["role"])) };
 }
 export async function requireAccount(headers: Headers, admin = false) {
