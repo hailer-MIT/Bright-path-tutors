@@ -1,7 +1,12 @@
 
 ## Backlog
+- [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.
+- [ ] Deploy new account origin and resolve live /auth HTTP 500 — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
+- [ ] Configure www → root redirect — requires owner Cloudflare DNS/rules access.
+- [ ] Move account sender to accounts@raeytutors.com — blocked by AgentCourier domain verification, sender creation and confirmed sending permission; retain existing sender until verified.
+- [ ] Move Telegram webhook to raeytutors.com with the existing manual secret — requires owner-held Cloudflare webhook secret; preserve pending messages.
 - [x] Prepare AgentCourier account email transport using its official outbound API, provider selection, failure checks, tests and DNS/host setup guide; preserve Resend compatibility and required email verification.
-- [ ] Activate AgentCourier Free for brightpathtutors.de5.net — requires owner signup/approval, provider acceptance of this hostname, all five DNS checks with send_enabled=true, sender inbox and private sending key. Actual recipient delivery remains unverified.
+- [ ] Verify actual AgentCourier confirmation/reset recipient delivery on the purchased domain — requires owner inbox access and configured sender.
 - [x] Review and approve the low-cost stack and staged implementation plan.
 - [x] Lock live admin endpoints, remove Telegram self-granted administration, and pause alerts to unverified legacy recipients; preserve sample dashboards.
 - [x] Choose free host: Cloudflare Workers Free (Render Free + ping as backup); Workers build, health check, guide added.
