@@ -14,5 +14,7 @@
 - [ ] Securely link Telegram to real accounts, run the pilot, and expand — blocked by verified account foundation and separate test bot.
 - [x] Translate some homepage testimonials into Amharic (done Oct 16)
 - [x] Switch Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors and deploy successfully.
-- [ ] Restore deployed Neon connectivity (`/api/public/health` currently returns `unreachable`) — owner must replace `DATABASE_URL` with the fresh pooled connection string after the password reset, then check the sanitized Worker diagnostics if it still fails.
+- [x] Restore deployed Neon connectivity — `/api/public/health` returns `{"ok":true,"database":"ok"}`; the bot webhook now points at the Worker.
+- [ ] Set a valid deployed `BETTER_AUTH_SECRET` (≥32 characters) on the Worker and redeploy — the current value is too short, so `/auth` and `/admin` return a server error.
+- [ ] Confirm `database/004-accounts.sql` has been applied to the deployed Neon database (`bpt_*` tables present) before enabling sign-up.
 - [ ] Port from the old Lovable Cloud build: admin approve/reject applications, testimonial submission/moderation (admin functions currently fail closed).
