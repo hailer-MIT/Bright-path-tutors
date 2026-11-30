@@ -13,5 +13,6 @@
 - [ ] Add real booking and manual payments/progress — blocked by the verified foundation and agreed cancellation/payment rules.
 - [ ] Securely link Telegram to real accounts, run the pilot, and expand — blocked by verified account foundation and separate test bot.
 - [x] Translate some homepage testimonials into Amharic (done Oct 16)
-- [ ] Switch Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors (build `npm run build:workers`, deploy `npx wrangler deploy`) — user action.
+- [x] Switch Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors and deploy successfully.
+- [ ] Restore deployed Neon connectivity (`/api/public/health` currently returns `unreachable`) — owner must replace `DATABASE_URL` with the fresh pooled connection string after the password reset, then check the sanitized Worker diagnostics if it still fails.
 - [ ] Port from the old Lovable Cloud build: admin approve/reject applications, testimonial submission/moderation (admin functions currently fail closed).

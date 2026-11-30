@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { timingSafeEqual } from "crypto";
-import { getPendingAction, insertBotRequest, recordUpdate, setPendingAction } from "@/lib/store.server";
+import { describeDatabaseError, getPendingAction, insertBotRequest, recordUpdate, setPendingAction } from "@/lib/store.server";
 import { hasDb, sendScreen, tg, webhookSecret } from "@/lib/telegram.server";
 import { telegramCanGrantAdmin } from "@/lib/admin-access";
 
@@ -128,7 +128,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             });
             if (!fresh) return Response.json({ ok: true, duplicate: true });
           } catch (e) {
-            console.error(e);
+            console.error("[telegram] Update handling failed", describeDatabaseError(e));
             return Response.json({ error: "storage failed" }, { status: 500 });
           }
         }
@@ -146,7 +146,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
             await onText(chatId, from?.first_name ?? "there", update.message.text);
           }
         } catch (e) {
-          console.error(e);
+          console.error("[telegram] Update handling failed", describeDatabaseError(e));
         }
         return Response.json({ ok: true });
       },

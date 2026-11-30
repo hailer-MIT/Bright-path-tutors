@@ -43,6 +43,13 @@ Note: 750 free hours/month per account — enough for one always-on service only
 - [ ] Submit a test tutor application on `/apply`
 - [ ] Neon → Tables → `tutor_applications` and `bot_requests` show the new rows
 
+### If health reports `"database":"unreachable"`
+`DATABASE_URL` is present, but Neon did not complete `select 1`.
+1. In Neon, open **Connect** for the same branch and database where you ran the setup SQL. Copy a fresh **pooled** connection string, especially after resetting a role password. Keeping `channel_binding=require` is supported.
+2. In the Worker → **Settings → Variables and Secrets**, replace the `DATABASE_URL` **Secret** with that fresh value. Do not paste it into chat or Git.
+3. Retry the deployment, then open `/api/public/health` again. A running Neon SQL Editor query succeeding does not prove the Worker has the same current credentials.
+4. If it still fails, open Worker → **Observability → Logs** and find `[database] Neon health probe failed`. Share only its `kind`, `code`, or `httpStatus` fields. `28P01` indicates rejected authentication; `invalid-connection-string` means the saved value is malformed. Never share the URL, password, or raw error message.
+
 ## C. Account foundation — not activated yet
 
 The new `/auth`, `/account`, `/admin` and `/reset-password` pages use Better Auth.

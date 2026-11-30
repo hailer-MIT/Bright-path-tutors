@@ -107,19 +107,53 @@ export async function insertBotRequest(chatId: number, kind: string, body: strin
   await (await admin()).from("bot_requests").insert({ chat_id: chatId, kind, body });
 }
 
-/** Health probe: true when the database answers. Never returns details. */
+export type DatabaseErrorInfo = {
+  name: string;
+  kind: "invalid-connection-string" | "network" | "http" | "database" | "unknown";
+  code?: string;
+  httpStatus?: number;
+};
+
+/** Safe Worker-log metadata only: never include messages, which may contain credentials. */
+export function describeDatabaseError(error: unknown): DatabaseErrorInfo {
+  if (!(error instanceof Error)) return { name: "Error", kind: "unknown" };
+  const possibleCode = (error as Error & { code?: unknown }).code;
+  const code = typeof possibleCode === "string" && /^[0-9A-Z]{5}$/.test(possibleCode) ? possibleCode : undefined;
+  const statusText = /^Server error \(HTTP status (\d{3})\):/.exec(error.message)?.[1];
+  const httpStatus = statusText ? Number(statusText) : undefined;
+  const kind = error.message.startsWith("Database connection string provided to neon() is not a valid URL") ||
+      error.message === "Wrong URL scheme or missing user, host or database in connection parameters"
+    ? "invalid-connection-string"
+    : error.message.startsWith("Error connecting to database:")
+      ? "network"
+      : httpStatus
+        ? "http"
+        : code
+          ? "database"
+          : "unknown";
+  return {
+    name: /^[A-Za-z][A-Za-z0-9]*$/.test(error.name) ? error.name : "Error",
+    kind,
+    ...(code ? { code } : {}),
+    ...(httpStatus ? { httpStatus } : {}),
+  };
+}
+
+/** Health probe: true when the database answers. Public responses never include details. */
 export async function pingDb(): Promise<boolean> {
+  const kind = dbKind();
   try {
-    if (dbKind() === "neon") {
+    if (kind === "neon") {
       await sql("select 1");
       return true;
     }
-    if (dbKind() === "cloud") {
+    if (kind === "cloud") {
       const { error } = await (await admin()).from("bot_requests").select("id").limit(1);
       return !error;
     }
     return false;
-  } catch {
+  } catch (error) {
+    if (kind === "neon") console.error("[database] Neon health probe failed", describeDatabaseError(error));
     return false;
   }
 }
