@@ -1,7 +1,8 @@
 
 ## Backlog
 - [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.
-- [ ] Deploy new account origin and resolve live /auth HTTP 500 — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
+- [x] Fix Better Auth 1.7 sign-in crash: app now generates account UUIDs (bpt_* ids have no DB default) and rate-limits per cf-connecting-ip; reproduced and verified sign-up/sign-in locally against 004-accounts.sql.
+- [ ] Deploy the fix and confirm live /api/public/auth/ok — requires owner Cloudflare build; Better Auth also refuses to start if bpt_* tables are missing in Neon — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
 - [ ] Configure www → root redirect — requires owner Cloudflare DNS/rules access.
 - [ ] Move account sender to accounts@raeytutors.com — blocked by AgentCourier domain verification, sender creation and confirmed sending permission; retain existing sender until verified.
 - [ ] Move Telegram webhook to raeytutors.com with the existing manual secret — requires owner-held Cloudflare webhook secret; preserve pending messages.

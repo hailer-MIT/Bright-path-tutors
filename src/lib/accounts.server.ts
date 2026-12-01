@@ -23,7 +23,7 @@ export function createAccounts() {
     emailAndPassword: { enabled: true, requireEmailVerification: true, minPasswordLength: 12, maxPasswordLength: 128, autoSignIn: false, sendResetPassword: async ({ user, url }) => sendAccountEmail(user.email, url, true), revokeSessionsOnPasswordReset: true },
     emailVerification: { sendOnSignUp: true, sendOnSignIn: true, autoSignInAfterVerification: false, sendVerificationEmail: async ({ user, url }) => sendAccountEmail(user.email, url, false) },
     rateLimit: { enabled: true, storage: "database", modelName: "bpt_rate_limit", window: 60, max: 60, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 }, "/request-password-reset": { window: 60, max: 3 } } },
-    advanced: { useSecureCookies: baseURL.startsWith("https://"), database: { generateId: "uuid" }, defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" } },
+    advanced: { useSecureCookies: baseURL.startsWith("https://"), database: { generateId: () => crypto.randomUUID() }, ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] }, defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" } },
   });
 }
 
