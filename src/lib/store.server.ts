@@ -27,13 +27,20 @@ export type ApplicationInput = {
   years_experience: number;
   bio: string;
   references_text: string;
+  email: string;
+  gender: string;
+  kebele: string;
+  woreda: string;
+  zone: string;
+  region: string;
+  documents: { kind: string; key: string; name: string; size: number; type: string }[];
 };
 
 export async function insertApplication(a: ApplicationInput) {
   if (dbKind() === "neon") {
     await sql(
-      "insert into tutor_applications (full_name, phone, telegram, subjects, years_experience, bio, references_text) values ($1,$2,$3,$4,$5,$6,$7)",
-      [a.full_name, a.phone, a.telegram, a.subjects, a.years_experience, a.bio, a.references_text],
+      "insert into tutor_applications (full_name, phone, telegram, subjects, years_experience, bio, references_text, email, gender, kebele, woreda, zone, region, documents) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
+      [a.full_name, a.phone, a.telegram, a.subjects, a.years_experience, a.bio, a.references_text, a.email, a.gender, a.kebele, a.woreda, a.zone, a.region, JSON.stringify(a.documents)],
     );
     return;
   }

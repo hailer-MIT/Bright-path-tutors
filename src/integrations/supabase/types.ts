@@ -23,6 +23,7 @@ export type Database = {
           kind: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           chat_id: number
@@ -52,6 +53,7 @@ export type Database = {
           responded_by: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -82,6 +84,7 @@ export type Database = {
           language: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -108,6 +111,7 @@ export type Database = {
           pending_action: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           first_name?: string | null
@@ -132,21 +136,22 @@ export type Database = {
         Row: {
           chat_id: number
           created_at: string
-          raw_update: Json
+          raw_update: NonNullable<Json>
           text: string | null
           update_id: number
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           created_at?: string
-          raw_update: Json
+          raw_update: NonNullable<Json>
           text?: string | null
           update_id: number
         }
         Update: {
           chat_id?: number
           created_at?: string
-          raw_update?: Json
+          raw_update?: NonNullable<Json>
           text?: string | null
           update_id?: number
         }
@@ -162,6 +167,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           author_id: string
@@ -186,10 +192,15 @@ export type Database = {
         Row: {
           bio: string | null
           created_at: string
+          documents: NonNullable<Json>
+          email: string | null
           full_name: string
+          gender: string | null
           id: string
+          kebele: string | null
           phone: string
           references_text: string | null
+          region: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: string
@@ -197,15 +208,23 @@ export type Database = {
           telegram: string | null
           telegram_username: string | null
           user_id: string | null
+          woreda: string | null
           years_experience: number
+          zone: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
+          documents?: NonNullable<Json>
+          email?: string | null
           full_name: string
+          gender?: string | null
           id?: string
+          kebele?: string | null
           phone: string
           references_text?: string | null
+          region?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -213,15 +232,22 @@ export type Database = {
           telegram?: string | null
           telegram_username?: string | null
           user_id?: string | null
+          woreda?: string | null
           years_experience?: number
+          zone?: string | null
         }
         Update: {
           bio?: string | null
           created_at?: string
+          documents?: NonNullable<Json>
+          email?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
+          kebele?: string | null
           phone?: string
           references_text?: string | null
+          region?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: string
@@ -229,7 +255,9 @@ export type Database = {
           telegram?: string | null
           telegram_username?: string | null
           user_id?: string | null
+          woreda?: string | null
           years_experience?: number
+          zone?: string | null
         }
         Relationships: []
       }
@@ -239,6 +267,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

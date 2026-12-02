@@ -107,4 +107,13 @@ export const am: Record<string, string> = {
   "Page not found": "ገጹ አልተገኘም",
   "The page you're looking for doesn't exist or has been moved.": "የሚፈልጉት ገጽ የለም ወይም ተዛውሯል።",
   "Go home": "ወደ መነሻ ይመለሱ",
+  // Plans
+  "Choose a monthly plan": "ወርሃዊ ዕቅድ ይምረጡ",
+  "Three plans with more support at each level. Families accept the plan agreement when subscribing.": "በእያንዳንዱ ደረጃ ተጨማሪ ድጋፍ ያላቸው ሦስት ዕቅዶች። ቤተሰቦች ሲመዘገቡ የዕቅዱን ስምምነት ይቀበላሉ።",
+  "What you get": "የሚያገኙት",
+  "Permissions": "ፈቃዶች",
+  "Basic": "መሠረታዊ",
+  "Standard": "መደበኛ",
+  "Pro": "ፕሮ",
+  "month": "ወር",
 };

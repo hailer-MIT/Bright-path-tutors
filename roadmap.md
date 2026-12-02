@@ -1,5 +1,13 @@
 
 ## Backlog
+- [x] Tutor application: gender, email, phone, kebele/woreda/zone/region; private R2 uploads (CV, certificate required; experience letter, conduct/award optional); admin sees details + document links. Owner must run database/005-applications-plans.sql in Neon.
+- [x] Subscription plans Basic/Standard/Pro editable by admin on /admin, shown on /pricing (defaults until SQL is run).
+- [x] Account email bodies rebranded; admin save errors now shown instead of silently failing.
+- [ ] Owner: report the exact message shown when "Mark handled" fails, after the new deploy.
+- [ ] Owner: check AgentCourier logs/suppression for hailomasegede@gmail.com (others receive mail, so the sender works).
+- [ ] Replace "Open demo" with role sign-in: family (parent + managed students), student 13+, tutor, admin dashboards; keep /demo as a labelled sample tour.
+- [ ] Student registration with age field; under 13 blocked, parent creates and manages the student.
+- [ ] Rename Telegram bot to a Raey handle in BotFather (code still links @BrightPathTutors_Bot).
 - [x] Phase 1 look & feel: Raey Tutors rebrand, profile menu top-right, EN/አማ switch, Amharic for header, footer and public marketing pages.
 - [ ] Phase 1b: Amharic for sign-in, account, apply, tutors, admin and demo dashboards.
 - [x] Private R2 bucket raey-private-uploads created by owner; Worker binding PRIVATE_UPLOADS added in wrangler.jsonc. Upload code comes with phase 2.

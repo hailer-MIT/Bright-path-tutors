@@ -2,26 +2,57 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireLiveAdminAccess } from "./admin-access";
 
+export const DOC_KINDS = ["cv", "certificate", "experience", "conduct"] as const;
+const REQUIRED_DOCS = ["cv", "certificate"];
+
 const appSchema = z.object({
   full_name: z.string().trim().min(2).max(120),
+  gender: z.enum(["female", "male"]),
+  email: z.string().trim().email().max(200),
   phone: z.string().trim().min(5).max(30),
   telegram: z.string().trim().max(60).optional().default(""),
+  kebele: z.string().trim().min(1).max(80),
+  woreda: z.string().trim().min(1).max(80),
+  zone: z.string().trim().min(1).max(80),
+  region: z.string().trim().min(1).max(80),
   subjects: z.array(z.string().max(60)).max(20),
   years_experience: z.number().int().min(0).max(60),
   bio: z.string().max(2000).optional().default(""),
   references_text: z.string().max(2000).optional().default(""),
 });
 
-// Public: anyone can apply. Inserts only; validated above.
+// Public: anyone can apply. Multipart form: fields + private documents stored in R2.
 export const submitApplication = createServerFn({ method: "POST" })
-  .inputValidator((d) => appSchema.parse(d))
+  .inputValidator((d) => {
+    if (!(d instanceof FormData)) throw new Error("Invalid form.");
+    const fields = appSchema.parse({
+      ...Object.fromEntries([...d.entries()].filter(([, v]) => typeof v === "string")),
+      subjects: d.getAll("subjects").map(String),
+      years_experience: Number(d.get("years_experience") ?? 0),
+    });
+    const files = DOC_KINDS.flatMap((kind) => {
+      const f = d.get(kind);
+      return f instanceof File && f.size > 0 ? [{ kind, file: f }] : [];
+    });
+    for (const k of REQUIRED_DOCS) if (!files.some((f) => f.kind === k)) throw new Error("Please attach your CV and degree/diploma certificate.");
+    return { fields, files };
+  })
   .handler(async ({ data }) => {
     const { hasDb } = await import("./telegram.server");
     if (!hasDb()) return { ok: true, demo: true }; // static demo mode: nothing stored
+    const { checkUpload, privateBucket, UPLOAD_TYPES } = await import("./uploads.server");
+    for (const { file } of data.files) { const err = checkUpload(file); if (err) throw new Error(err); }
+    const bucket = await privateBucket();
+    if (!bucket) throw new Error("Document uploads are only available on the live website.");
+    const folder = `applications/${crypto.randomUUID()}`;
+    const documents = [];
+    for (const { kind, file } of data.files) {
+      const key = `${folder}/${kind}.${UPLOAD_TYPES[file.type]}`;
+      await bucket.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
+      documents.push({ kind, key, name: file.name.slice(0, 120), size: file.size, type: file.type });
+    }
     const { insertApplication } = await import("./store.server");
-    await insertApplication(data);
-    // Legacy chat flags were self-assigned. Do not disclose applicant details
-    // until recipients are linked to verified, authorized application accounts.
+    await insertApplication({ ...data.fields, documents });
     return { ok: true };
   });
 

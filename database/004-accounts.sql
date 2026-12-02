@@ -1,4 +1,4 @@
--- Bright Path Tutors account schema for the existing Neon database.
+-- Raey Tutors account schema for the existing Neon database.
 -- Additive only. Managed neon_auth tables and existing bot records are untouched.
 -- Run once as the database owner. Runtime calls are server-only and authorized
 -- individually; no browser or public database grants are made.

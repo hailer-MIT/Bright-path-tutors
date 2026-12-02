@@ -1,4 +1,4 @@
--- Bright Path Tutors: one-time Neon setup. Paste into Neon -> SQL Editor -> Run.
+-- Raey Tutors: one-time Neon setup. Paste into Neon -> SQL Editor -> Run.
 -- Safe to run again (skips anything that already exists).
 
 create table if not exists telegram_chats (
@@ -42,3 +42,5 @@ create table if not exists bot_requests (
   created_at timestamptz not null default now()
 );
 create index if not exists idx_bot_requests_open on bot_requests (status, created_at);
+
+-- Also run database/005-applications-plans.sql (application details + subscription plans).

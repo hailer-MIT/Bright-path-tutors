@@ -1,4 +1,4 @@
-# Deploying Bright Path Tutors (free hosting)
+# Deploying Raey Tutors (free hosting)
 
 Main host: **Cloudflare Workers Free** ($0). Backup: **Render Free + keep-alive ping**.
 Without database settings the site runs in **static demo mode**: all pages and dashboards show sample data, and the bot answers with its menu.
