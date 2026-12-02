@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { DashHeader, Panel } from "@/components/dash";
+import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/demo/telegram")({
   head: () => ({ meta: [
@@ -34,17 +35,19 @@ const start: Msg[] = [
 ];
 
 function LiveBot() {
+  const { t } = useLang();
   return (
     <Panel title="Live bot">
       <p className="text-sm text-muted-foreground">
         <a className="font-medium text-primary underline" href="https://t.me/BrightPathTutors_Bot" target="_blank" rel="noreferrer">@BrightPathTutors_Bot</a>
       </p>
-      <p className="mt-3 text-sm text-muted-foreground">Linked chats and outgoing notifications are locked until secure administrator accounts are available.</p>
+      <p className="mt-3 text-sm text-muted-foreground"><T>Linked chats and outgoing notifications are locked until secure administrator accounts are available.</T></p>
     </Panel>
   );
 }
 
 function TelegramDemo() {
+  const { t } = useLang();
   const [msgs, setMsgs] = useState<Msg[]>(start);
   const tap = (b: string) => setMsgs((m) => [...m, { from: "me", text: b }, replies[b] ?? { from: "bot", text: "Got it ✅" }]);
   return (
@@ -55,15 +58,15 @@ function TelegramDemo() {
         <div className="flex h-[600px] flex-col overflow-hidden rounded-3xl border bg-secondary shadow-lg">
           <div className="flex items-center gap-2 bg-primary p-3 text-primary-foreground">
             <div className="grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-foreground"><Send className="h-4 w-4" /></div>
-            <div><p className="text-sm font-medium">Raey Tutors</p><p className="text-xs opacity-75">bot</p></div>
+            <div><p className="text-sm font-medium">Raey Tutors</p><p className="text-xs opacity-75">{t("bot")}</p></div>
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
             {msgs.map((m, i) => (
               <div key={i} className={m.from === "me" ? "flex justify-end" : ""}>
-                <div className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${m.from === "me" ? "bg-primary text-primary-foreground" : "bg-card"}`}>{m.text}</div>
+                <div className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${m.from === "me" ? "bg-primary text-primary-foreground" : "bg-card"}`}>{t(m.text)}</div>
                 {m.buttons && i === msgs.length - 1 && (
                   <div className="mt-2 grid grid-cols-2 gap-1">
-                    {m.buttons.map((b) => <button key={b} onClick={() => tap(b)} className="rounded-lg bg-card/70 px-2 py-2 text-xs font-medium text-primary hover:bg-card">{b}</button>)}
+                    {m.buttons.map((b) => <button key={b} onClick={() => tap(b)} className="rounded-lg bg-card/70 px-2 py-2 text-xs font-medium text-primary hover:bg-card">{t(b)}</button>)}
                   </div>
                 )}
               </div>
@@ -73,19 +76,19 @@ function TelegramDemo() {
         <Panel title="What lives where (proposed split)">
           <div className="grid gap-6 text-sm sm:grid-cols-2">
             <div>
-              <p className="mb-2 font-semibold text-primary">Telegram bot</p>
+              <p className="mb-2 font-semibold text-primary"><T>Telegram bot</T></p>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>Session reminders & join links</li><li>Payment receipts & “I've paid” confirmation</li><li>Weekly progress summary</li><li>Missed-class / low-score alerts</li><li>Quick reschedule requests</li><li>Support messages to admin</li><li>Tutor application status updates</li>
+                {["Session reminders & join links", "Payment receipts & “I've paid” confirmation", "Weekly progress summary", "Missed-class / low-score alerts", "Quick reschedule requests", "Support messages to admin", "Tutor application status updates"].map((s) => <li key={s}>{t(s)}</li>)}
               </ul>
             </div>
             <div>
-              <p className="mb-2 font-semibold text-primary">Website</p>
+              <p className="mb-2 font-semibold text-primary"><T>Website</T></p>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>Public site, tutor catalogue, SEO & ads landing pages</li><li>Teacher application & document upload</li><li>Admin: recruitment, payments, disputes, reports</li><li>Dashboards & progress charts</li><li>Booking & payment checkout</li><li>Testimonials moderation</li>
+                {["Public site, tutor catalogue, SEO & ads landing pages", "Teacher application & document upload", "Admin: recruitment, payments, disputes, reports", "Dashboards & progress charts", "Booking & payment checkout", "Testimonials moderation"].map((s) => <li key={s}>{t(s)}</li>)}
               </ul>
             </div>
           </div>
-          <p className="mt-6 text-xs text-muted-foreground">Live classes: Google Meet / Zoom links generated per session. No in-house video in v1.</p>
+          <p className="mt-6 text-xs text-muted-foreground"><T>Live classes: Google Meet / Zoom links generated per session. No in-house video in v1.</T></p>
         </Panel>
       </div>
     </div>

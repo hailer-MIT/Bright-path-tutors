@@ -4,9 +4,11 @@ import { Button } from "@/components/ui/button";
 import { PublicPage } from "@/components/site-chrome";
 import { T, useLang } from "@/lib/i18n";
 import { testimonials, tutors } from "@/lib/demo-data";
+import { getPublicTestimonials } from "@/lib/testimonials.functions";
 import hero from "@/assets/hero.jpg";
 
 export const Route = createFileRoute("/")({
+  loader: () => getPublicTestimonials(),
   head: () => ({
     meta: [
       { title: "Raey Tutors — Vetted tutors for grades 4–12" },
@@ -29,6 +31,10 @@ const pillars = [
 
 function Home() {
   const { t: tr } = useLang();
+  const testimonialData = Route.useLoaderData();
+  const testimonialItems = testimonialData.configured
+    ? testimonialData.items.map((item) => ({ id: item.id, name: item.name, english: item.english, amharic: item.amharic, role: "" }))
+    : testimonials.map((item) => ({ id: item.name, name: item.name, english: item.text, amharic: item.textAm ?? "", role: item.role }));
   return (
     <PublicPage>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-16 md:grid-cols-2 md:pt-20">
@@ -98,18 +104,18 @@ function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-8">
-        <h2 className="text-3xl font-semibold"><T>What families say</T></h2>
+      {testimonialItems.length > 0 && <section className="mx-auto max-w-6xl px-4 py-8">
+        <h2 className="text-3xl font-semibold">{testimonialData.configured ? <T>What families say</T> : <T>Demo: What families say</T>}</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
-          {testimonials.map((t) => (
-            <figure key={t.name} className="rounded-2xl bg-primary p-6 text-primary-foreground">
-              <blockquote className="font-display text-lg leading-snug">“{t.textAm ?? t.text}”</blockquote>
-              {t.textAm && <p className="mt-2 text-sm leading-snug opacity-75">{t.text}</p>}
-              <figcaption className="mt-4 text-sm opacity-80">{t.name} · {t.role}</figcaption>
+          {testimonialItems.map((item) => (
+            <figure key={item.id} className="rounded-2xl bg-primary p-6 text-primary-foreground">
+              <blockquote className="font-display text-lg leading-snug">“{tr(item.amharic || item.english)}”</blockquote>
+              {item.amharic && item.english && <p className="mt-2 text-sm leading-snug opacity-75">{tr(item.english)}</p>}
+              <figcaption className="mt-4 text-sm opacity-80">{item.name}{item.role ? ` · ${item.role}` : ""}</figcaption>
             </figure>
           ))}
         </div>
-      </section>
+      </section>}
 
       <section className="mx-auto mt-16 max-w-6xl px-4">
         <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-accent p-10 text-accent-foreground md:flex-row md:items-center">

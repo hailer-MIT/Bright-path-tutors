@@ -4,6 +4,7 @@ import { requireLiveAdminAccess } from "./admin-access";
 
 export const DOC_KINDS = ["cv", "certificate", "experience", "conduct"] as const;
 const REQUIRED_DOCS = ["cv", "certificate"];
+const FIELD_NAMES = new Set(["full_name", "gender", "email", "phone", "telegram", "kebele", "woreda", "zone", "region", "subjects", "years_experience", "bio", "references_text", ...DOC_KINDS]);
 
 const appSchema = z.object({
   full_name: z.string().trim().min(2).max(120),
@@ -25,6 +26,9 @@ const appSchema = z.object({
 export const submitApplication = createServerFn({ method: "POST" })
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid form.");
+    for (const [key, value] of d.entries()) {
+      if (!FIELD_NAMES.has(key) || (value instanceof File && !DOC_KINDS.includes(key as typeof DOC_KINDS[number]))) throw new Error("Invalid application form.");
+    }
     const fields = appSchema.parse({
       ...Object.fromEntries([...d.entries()].filter(([, v]) => typeof v === "string")),
       subjects: d.getAll("subjects").map(String),
@@ -40,19 +44,34 @@ export const submitApplication = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { hasDb } = await import("./telegram.server");
     if (!hasDb()) return { ok: true, demo: true }; // static demo mode: nothing stored
-    const { checkUpload, privateBucket, UPLOAD_TYPES } = await import("./uploads.server");
-    for (const { file } of data.files) { const err = checkUpload(file); if (err) throw new Error(err); }
+    const { checkUpload, checkUploadContent, privateBucket, UPLOAD_TYPES } = await import("./uploads.server");
+    const payloads = [] as { kind: typeof DOC_KINDS[number]; file: File; bytes: ArrayBuffer }[];
+    let totalBytes = 0;
+    for (const { kind, file } of data.files) {
+      const err = checkUpload(file); if (err) throw new Error(err);
+      totalBytes += file.size;
+      if (totalBytes > 20 * 1024 * 1024) throw new Error("All documents together must be 20 MB or smaller.");
+      const bytes = await file.arrayBuffer();
+      const contentError = checkUploadContent(file.type, new Uint8Array(bytes));
+      if (contentError) throw new Error(contentError);
+      payloads.push({ kind, file, bytes });
+    }
     const bucket = await privateBucket();
     if (!bucket) throw new Error("Document uploads are only available on the live website.");
     const folder = `applications/${crypto.randomUUID()}`;
     const documents = [];
-    for (const { kind, file } of data.files) {
-      const key = `${folder}/${kind}.${UPLOAD_TYPES[file.type]}`;
-      await bucket.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type } });
-      documents.push({ kind, key, name: file.name.slice(0, 120), size: file.size, type: file.type });
+    try {
+      for (const { kind, file, bytes } of payloads) {
+        const key = `${folder}/${kind}.${UPLOAD_TYPES[file.type]}`;
+        await bucket.put(key, bytes, { httpMetadata: { contentType: file.type } });
+        documents.push({ kind, key, name: file.name.slice(0, 120), size: file.size, type: file.type });
+      }
+      const { insertApplication } = await import("./store.server");
+      await insertApplication({ ...data.fields, documents });
+    } catch (error) {
+      if (bucket.delete) await Promise.all(documents.map((doc) => Promise.resolve(bucket.delete?.(doc.key)).catch(() => undefined)));
+      throw error;
     }
-    const { insertApplication } = await import("./store.server");
-    await insertApplication({ ...data.fields, documents });
     return { ok: true };
   });
 

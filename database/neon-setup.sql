@@ -44,3 +44,13 @@ create table if not exists bot_requests (
 create index if not exists idx_bot_requests_open on bot_requests (status, created_at);
 
 -- Also run database/005-applications-plans.sql (application details + subscription plans).
+-- Also run database/006-application-review-history.sql (private admin review notes/history).
+-- Also run database/007-student-age-gate.sql (self-declared 13+ independent student accounts).
+-- Also run database/008-managed-children.sql (parent-owned under-13 child records).
+-- Also run database/009-manual-billing-setup.sql before setting payment destinations/terms.
+-- Also run database/010-manual-payments.sql before accepting payment submissions.
+-- Also run database/011-tutor-account-linking.sql before linking tutor accounts.
+-- Also run database/012-classes-calendar.sql before scheduling classes.
+-- Also run database/013-verified-telegram-linking.sql before account-to-chat linking.
+-- Also run database/014-telegram-notification-outbox.sql before linked-account notifications.
+-- Also run database/015-testimonial-moderation.sql before enabling account testimonials.
