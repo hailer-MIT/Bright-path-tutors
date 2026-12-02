@@ -6,7 +6,7 @@
 - [x] Account email bodies rebranded; admin save errors now shown instead of silently failing.
 - [ ] Owner: report the exact message shown when "Mark handled" fails, after the new deploy.
 - [ ] Owner: check AgentCourier logs/suppression for hailomasegede@gmail.com (others receive mail, so the sender works).
-- [x] Add parent/student signup, self-declared 13+ age gate, and private parent, student and tutor account routes; `/demo` remains a sample tour. Main-page sign-in polish remains.
+- [x] Add parent/student signup, self-declared 13+ age gate, and private parent, student and tutor account routes; main navigation opens role-specific dashboards for verified users and keeps `/demo` as a sample tour.
 - [x] Parent-managed under-13 child records with recorded guardian/age self-attestation; no independent child login.
 - [ ] Rename Telegram bot to a Raey handle in BotFather (code still links @BrightPathTutors_Bot).
 - [x] Phase 1 look & feel: Raey Tutors rebrand, profile menu top-right, EN/አማ switch, Amharic for header, footer and public marketing pages.
@@ -47,4 +47,4 @@
 - [x] Telegram account-link slice: signed-in users issue hashed, single-use 10-minute tokens, connect only from private bot chat, revoke the link from account settings, and view role-scoped classes/notes; token payload is redacted from stored updates and legacy Telegram admin flags remain unused. Apply migration 013 and configure the confirmed bot username; live acceptance remains pending.
 - [x] Telegram notification slice: payment review and class, attendance and progress actions enqueue deduplicated bilingual messages for active linked accounts; sends are claimed, tracked, retried with bounded backoff on a later linked activity, and canceled on disconnect. Apply migration 014; no scheduled retry runner or live delivery acceptance yet.
 - [ ] Tutor review improvements: full application detail panel, notes/history and approved-account association are coded; live flow acceptance, agreed safeguarding checklist, anonymous upload abuse controls, content scanning beyond signature checks and orphan cleanup remain pending.
-- [ ] Port testimonial submission/moderation from the old Lovable Cloud build.
+- [x] Port account testimonial submission/moderation: parent/student submits English and/or Amharic with display consent, admin approves/rejects with history, and only approved live records appear publicly. Apply migration 015; historical Lovable rows are not imported.
