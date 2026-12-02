@@ -1,6 +1,6 @@
 
 ## Backlog
-- [ ] Make owner account the first administrator (one owner-run SQL row in bpt_roles), then confirm /admin.
+- [x] Make owner account the first administrator and confirm the live /admin page — owner confirmed access.
 - [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.
 - [x] Fix Better Auth 1.7 sign-in crash: app now generates account UUIDs (bpt_* ids have no DB default) and rate-limits per cf-connecting-ip; reproduced and verified sign-up/sign-in locally against 004-accounts.sql.
 - [x] Deploy the fix and confirm live /api/public/auth/ok — requires owner Cloudflare build; Better Auth also refuses to start if bpt_* tables are missing in Neon — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
@@ -14,7 +14,7 @@
 - [x] Choose free host: Cloudflare Workers Free (Render Free + ping as backup); Workers build, health check, guide added.
 - [x] Verify initial Workers/Neon deployment with a separate test bot — user confirms saved rows, working replies and 8 ms CPU time; authentication CPU remains unverified.
 - [x] Step 4 account foundation: sign-in/signup/recovery screens, server-checked private account/admin pages, separate roles, invitation acceptance, additive account SQL, and denial tests. Public demo remains sample-only.
-- [ ] Step 4 activation and verification: AgentCourier sending-domain verification is pending; owner must apply database/004-accounts.sql and configure deployed account secrets. First administrator, photo uploads, signed-in family/recovery/rate-limit checks and deployed password-hashing CPU remain unverified. External-host Neon account credential provisioning must be established before rollout.
+- [ ] Step 4 final verification: account tables, deployed secrets, confirmation/reset email and first administrator are working. Signed-in family flows, sign-out/cache behavior, rate limits and deployed password-hashing CPU remain unverified.
 - [ ] Back up and restore-test Neon records before the real pilot — requires owner-run export and isolated restore.
 - [ ] Add private uploads and tutor approval — blocked by R2 account setup and document/safeguarding policies.
 - [ ] Add real booking and manual payments/progress — blocked by the verified foundation and agreed cancellation/payment rules.
@@ -22,4 +22,6 @@
 - [x] Translate some homepage testimonials into Amharic (done Oct 16)
 - [x] Telegram bot live on the Cloudflare Worker (manual TELEGRAM_WEBHOOK_SECRET; do not rerun set-telegram-webhook.mjs, it re-registers the derived secret). Nov 30.
 - [x] Confirm Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors (build `npm run build:workers`, deploy `npx wrangler deploy`) — user action.
-- [ ] Port from the old Lovable Cloud build: admin approve/reject applications, testimonial submission/moderation (admin functions currently fail closed).
+- [x] Restore private admin application approval/rejection and Telegram request resolution on Neon with verified Better Auth roles.
+- [ ] Add tutor application detail/review notes, audit history and safe document handling; public file inputs do not upload yet.
+- [ ] Port testimonial submission/moderation from the old Lovable Cloud build.
