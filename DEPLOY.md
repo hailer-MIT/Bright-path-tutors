@@ -31,6 +31,7 @@ Owner dashboard access is required for deployment, redirects, provider verificat
    - Deploy command: `npx wrangler deploy`
 3. Worker → Settings → Variables and Secrets → add as **Secret**:
    - `TELEGRAM_BOT_TOKEN` — test bot token
+   - `TELEGRAM_BOT_USERNAME` — confirmed bot username, required for account-link deep links
    - `TELEGRAM_WEBHOOK_SECRET` — any letters/numbers password you invent
    - `DATABASE_URL` — the Neon connection string
 4. Redeploy. You get a URL like `https://bright-path-tutors.<you>.workers.dev`.
@@ -59,18 +60,18 @@ Note: 750 free hours/month per account — enough for one always-on service only
 
 ## C. Account foundation — not activated yet
 
-The new `/auth`, `/account`, `/admin` and `/reset-password` pages use Better Auth.
+The `/auth`, `/account`, `/admin`, `/student`, `/tutor` and `/reset-password` pages use Better Auth.
 The public `/demo/admin` page still shows samples, not private records.
 Registration stays disabled until the required email/security settings are present.
 
 1. **Sending domain:** AgentCourier Free is the selected replacement for Resend, with `brightpathtutors.de5.net` as the proposed sender domain. Its acceptance of this DNSHE subdomain is not yet verified. Follow section D below before enabling registration. Resend remains the compatibility default until `AUTH_EMAIL_PROVIDER=agentcourier` is explicitly set. Do not use a testing sender for public signups.
-2. **Account tables:** in the same Neon project/database as the deployed bot, run `database/004-accounts.sql`. It adds `bpt_*` tables; existing bot data and managed `neon_auth` tables are untouched. Keep a database backup first.
-3. **Host configuration:** non-secret `AUTH_EMAIL_PROVIDER`, `AUTH_EMAIL_FROM` and `BETTER_AUTH_URL` live in `wrangler.jsonc` `vars` (Git deploys erase plain-text dashboard vars otherwise). In the dashboard add only **Secret** type: `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `AGENTCOURIER_API_KEY`, `BETTER_AUTH_SECRET` (≥32 random characters). The `wrangler.jsonc` name must match the live Worker name. Never paste secrets in chat.
+2. **Account tables:** in the same Neon project/database as Better Auth, apply `database/004-accounts.sql` and the required additive migrations listed in `raey-tutors-codex-handoff_v2/DATABASE.md` in order. Never alter managed `neon_auth` tables. Back up first.
+3. **Host configuration:** non-secret `AUTH_EMAIL_PROVIDER`, `AUTH_EMAIL_FROM`, `BETTER_AUTH_URL` and `TELEGRAM_BOT_USERNAME` live in `wrangler.jsonc` `vars` (confirm the bot username before configuring it). In the dashboard add only **Secret** type: `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `AGENTCOURIER_API_KEY`, `BETTER_AUTH_SECRET` (≥32 random characters). The `wrangler.jsonc` name must match the live Worker name. Never paste secrets in chat.
 4. **Account database:** on Cloudflare/Render accounts use the same `DATABASE_URL` Neon secret as the bot (no extra database secret). Inside Lovable they use the linked Neon connection. AgentCourier delivery uses its own `AGENTCOURIER_API_KEY`.
 5. **Initial administrator:** after deployment/email are ready, register the owner's account and confirm email. Verify that account in Neon before an owner-controlled administrator assignment. There is deliberately no public "become admin" command or shared admin password. Obtain the exact account-specific assignment instructions at that point.
 6. **Required checks:** verify signup confirmation, sign-in, reset link, sign-out (including Back), direct private access rejection, ordinary-account admin rejection, family acceptance/rejection and isolation, and deployed login CPU/errors. A homepage's 8 ms result does not establish login fits Workers Free. Keep strong password hashing; use Render if it does not fit.
 
-Photos are represented by a profile storage reference only; private file upload is a later R2 step. Family links currently grant no access to booking/progress records. No real-bot webhook change is included.
+Tutor and payment proofs use private R2 access-checked routes. The class calendar and verified Telegram account link features require their listed migrations before deployment. Configure the confirmed bot username as `TELEGRAM_BOT_USERNAME`; this change does not switch the production webhook or grant Telegram administrator permissions. No real-bot webhook change is included.
 
 ## D. AgentCourier Free account emails — setup pending
 

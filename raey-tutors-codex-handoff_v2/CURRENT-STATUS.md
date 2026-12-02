@@ -22,6 +22,7 @@ Status labels: **code exists**, **owner-confirmed live**, **unverified**, **plan
 | Parent-managed children | Code implemented; migration pending | Parent-only create/list/deactivate of name + grade with timestamped self-attestation of guardianship and under-13 status; no child login or DOB stored; apply migration 008 |
 | Manual payments | Code implemented; migrations pending | Admin config, private proof submission/access, snapshots, review events and subscription activation; apply migrations 009 and 010; owner values and live flow remain unverified |
 | Class calendar | Code implemented; migration pending | Admin schedules one-time sessions for active-plan learners and linked tutors; role-scoped class/meeting-link views, attendance and progress notes; apply migration 012; live access and collision acceptance remain unverified |
+| Verified Telegram account links | Code implemented; migration/config pending | 10-minute one-time hashed token, private-chat confirmation, disconnect/audit history and role-scoped classes/notes; apply migration 013 and set confirmed `TELEGRAM_BOT_USERNAME`; live token/revocation checks remain unverified |
 | Private file downloads | Code exists; end-to-end unverified | Verified admin-only route, restricted application-key pattern; production access and download acceptance still pending |
 | Application approve/reject | Code exists | New private-admin handlers; a fresh signed-in production flow not verified |
 | Mark handled | Code exists, reported problem unresolved | Handler changes status to resolved; errors now visible; exact live error still needed |
@@ -29,7 +30,7 @@ Status labels: **code exists**, **owner-confirmed live**, **unverified**, **plan
 | Amharic UI | Broad code coverage; review pending | Translation dictionary now covers account, application/admin, student/tutor and calendar strings; fallback remains English; native-speaker and deployed persistence review still needed |
 | Tutor publication | Planned | Approval does not create a public tutor profile or tutor role |
 | Calendars/classes/attendance/progress | First implementation slice | Live records and role-scoped dashboards now exist; recurrence, rescheduling/cancellation, migration and live acceptance remain |
-| Telegram role linking/notifications | Planned | No verified website↔chat linking or private role-specific menus |
+| Telegram role menus | First implementation slice | Verified links and private class/note replies are coded; migration/config and live acceptance pending; notification outbox/retry workflow remains planned |
 | Audit history | Planned | Incoming Telegram updates/requests stored; no comprehensive action/outgoing-message log |
 | Testimonials | Samples only in current UI | Old fallback migration exists; portable submit/moderation feature not ported |
 
