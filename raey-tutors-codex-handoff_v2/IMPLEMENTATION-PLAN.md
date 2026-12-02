@@ -38,7 +38,7 @@ Remaining: verify wrong/expired/reused token, cross-account/revocation, and fail
 Acceptance: wrong/expired/reused link rejected; unlinked chat sees no private data; revocation blocks reads; failed sends are safely retryable; account/admin actions remain website-only. Use a separate test bot before production cutover.
 
 ## Secondary backlog
-Portable testimonial submission/moderation; export/deletion workflows; pagination/search for applications/requests; reconciliation/ops reporting after core flow. Keep backups/restore, rate-limit tests, Workers auth CPU, cross-family isolation and sign-out acceptance on the pre-pilot checklist.
+Implemented: parent/student account testimonial submission in English and/or Amharic, explicit consent before public display, maximum three submissions per account per 90 days, private admin approve/reject with history, and public rendering only after approval. Apply migration 015; old demo testimonials are labeled when live records are not configured, and historical Lovable rows are not auto-imported. Remaining: export/deletion workflows; pagination/search for applications/requests; reconciliation/ops reporting after core flow. Keep backups/restore, rate-limit tests, Workers auth CPU, cross-family isolation and sign-out acceptance on the pre-pilot checklist.
 
 ## Explicitly deferred
 Automated payment gateway, tutor payouts automation, in-app chat/video, automated Zoom/Meet creation, LMS/content/quizzes, native apps, sophisticated analytics, self-managed Hetzner without measured justification and maintainer.
