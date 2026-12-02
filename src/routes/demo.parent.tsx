@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DashHeader, Panel, Stat, StatusBadge, Trend } from "@/components/dash";
 import { children, payments, sessionNotes, upcomingSessions } from "@/lib/demo-data";
+import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/demo/parent")({
   head: () => ({ meta: [
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/demo/parent")({
 });
 
 function Parent() {
+  const { t } = useLang();
   const [idx, setIdx] = useState(0);
   const c = children[idx]!;
   const mine = upcomingSessions.filter((s) => s.student === c.name);
@@ -26,13 +28,13 @@ function Parent() {
       <DashHeader title="Hello, Almaz" text="Follow each child's progress, sessions and payments." />
       <div className="flex gap-2">
         {children.map((ch, i) => (
-          <Button key={ch.name} variant={i === idx ? "default" : "outline"} onClick={() => setIdx(i)}>{ch.name.split(" ")[0]} · Grade {ch.grade}</Button>
+          <Button key={ch.name} variant={i === idx ? "default" : "outline"} onClick={() => setIdx(i)}>{ch.name.split(" ")[0]} · <T>Grade</T> {ch.grade}</Button>
         ))}
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Attendance" value={`${c.attendance}%`} />
-        <Stat label="Average score" value={`${c.avgScore}`} hint={`+${c.trend.at(-1)! - c.trend[0]!} since start`} />
-        <Stat label="Grade band" value={c.band} />
+        <Stat label="Average score" value={`${c.avgScore}`} hint={t("+{change} since start").replace("{change}", String(c.trend.at(-1)! - c.trend[0]!))} />
+        <Stat label="Grade band" value={t(c.band)} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Score trend (6 weeks)"><Trend values={c.trend} /></Panel>
@@ -40,11 +42,11 @@ function Parent() {
           <ul className="divide-y">
             {mine.map((s) => (
               <li key={s.id} className="flex items-center justify-between py-3 text-sm">
-                <span>{s.when} · {s.subject}<br /><span className="text-muted-foreground">{s.tutor}</span></span>
-                {s.status === "Awaiting payment" ? <Button size="sm" onClick={() => toast.success("Demo: Telebirr payment request sent")}>Pay now</Button> : <StatusBadge status={s.status} />}
+              <span>{t(s.when)} · {t(s.subject)}<br /><span className="text-muted-foreground">{s.tutor}</span></span>
+                {s.status === "Awaiting payment" ? <Button size="sm" onClick={() => toast.success(t("Demo: Telebirr payment request sent"))}><T>Pay now</T></Button> : <StatusBadge status={s.status} />}
               </li>
             ))}
-            {mine.length === 0 && <li className="py-3 text-sm text-muted-foreground">Nothing booked.</li>}
+            {mine.length === 0 && <li className="py-3 text-sm text-muted-foreground"><T>Nothing booked.</T></li>}
           </ul>
         </Panel>
       </div>
@@ -52,8 +54,8 @@ function Parent() {
         <ul className="space-y-3">
           {sessionNotes.map((n) => (
             <li key={n.date} className="rounded-xl bg-muted/50 p-3 text-sm">
-              <p className="font-medium">{n.date} · {n.subject} · {n.attended ? `Attended · ${n.score}/100` : "Missed"}</p>
-              <p className="text-muted-foreground">{n.note}</p>
+              <p className="font-medium">{t(n.date)} · {t(n.subject)} · {n.attended ? <>{t("Attended")} · {n.score}/100</> : t("Missed")}</p>
+              <p className="text-muted-foreground">{t(n.note)}</p>
             </li>
           ))}
         </ul>
@@ -61,7 +63,7 @@ function Parent() {
       <Panel title="Payment history">
         <ul className="divide-y text-sm">
           {payments.filter((p) => p.parent === "Almaz Kebede").map((p) => (
-            <li key={p.id} className="flex justify-between py-3"><span>{p.date} · {p.tutor} · {p.method}</span><span>{p.amount.toLocaleString()} ETB <StatusBadge status={p.status} /></span></li>
+            <li key={p.id} className="flex justify-between py-3"><span>{t(p.date)} · {p.tutor} · {t(p.method)}</span><span>{p.amount.toLocaleString()} ETB <StatusBadge status={p.status} /></span></li>
           ))}
         </ul>
       </Panel>

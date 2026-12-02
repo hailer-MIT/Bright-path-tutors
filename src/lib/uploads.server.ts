@@ -1,5 +1,5 @@
 // Private R2 uploads (binding PRIVATE_UPLOADS). Only available on the Cloudflare Worker.
-type R2Bucket = { put(key: string, value: ArrayBuffer, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>; get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null> };
+type R2Bucket = { put(key: string, value: ArrayBuffer, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>; get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null>; delete?(key: string): Promise<void> };
 
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
@@ -20,4 +20,19 @@ export function checkUpload(file: { size: number; type: string }) {
   if (file.size > UPLOAD_MAX_BYTES) return "Each file must be 5 MB or smaller.";
   if (file.size === 0) return "A selected file is empty.";
   return null;
+}
+
+/** Check the actual file signature; browser-provided MIME types and extensions are untrusted. */
+export function checkUploadContent(type: string, bytes: Uint8Array) {
+  if (type === "application/pdf") {
+    return bytes.length >= 5 && new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-" ? null : "The selected PDF file is invalid.";
+  }
+  if (type === "image/png") {
+    const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    return signature.every((value, i) => bytes[i] === value) ? null : "The selected PNG file is invalid.";
+  }
+  if (type === "image/jpeg") {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff ? null : "The selected JPG file is invalid.";
+  }
+  return "Only PDF, JPG or PNG files are accepted.";
 }

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { accountClient } from "@/lib/account-client";
+import { T } from "@/lib/i18n";
 export function SignOutButton() {
   const client = useQueryClient();
   const router = useRouter();
@@ -12,5 +13,5 @@ export function SignOutButton() {
     if (result.error) return;
     await router.invalidate();
     await router.navigate({ to: "/auth", replace: true });
-  }}><LogOut className="h-4 w-4" />Sign out</Button>;
+  }}><LogOut className="h-4 w-4" /><T>Sign out</T></Button>;
 }

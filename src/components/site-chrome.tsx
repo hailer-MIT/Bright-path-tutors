@@ -84,7 +84,9 @@ export function SiteHeader() {
   const state = useQuery({ queryKey: ["account-state"], queryFn: () => getAccountState(), retry: false, staleTime: 30_000 });
   const user = state.data?.account?.user;
   const signedIn = Boolean(user?.emailVerified);
-  const isAdmin = Boolean(state.data?.account?.roles.includes("admin"));
+  const roles = state.data?.account?.roles ?? [];
+  const isAdmin = roles.includes("admin");
+  const dashboardTo = isAdmin ? "/admin" : roles.includes("tutor") ? "/tutor" : roles.includes("student") ? "/student" : "/account";
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
@@ -98,9 +100,8 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <div className="hidden items-center gap-2 lg:flex">
-            {!signedIn && <Button variant="ghost" asChild><Link to="/auth"><T>Sign in</T></Link></Button>}
             <Button variant="ghost" asChild><Link to="/apply"><T>Teach with us</T></Link></Button>
-            <Button asChild><Link to="/demo"><T>Open demo</T></Link></Button>
+            <Button asChild><Link to={signedIn ? dashboardTo : "/auth"}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
           </div>
           <LanguageSwitch />
           {signedIn && user && <ProfileMenu name={user.name || user.email} email={user.email} isAdmin={isAdmin} />}
@@ -113,8 +114,7 @@ export function SiteHeader() {
             <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="block py-2 text-sm">{t(n.label)}</Link>
           ))}
           <Link to="/apply" onClick={() => setOpen(false)} className="block py-2 text-sm"><T>Teach with us</T></Link>
-          {!signedIn && <Button variant="outline" asChild className="mt-2 w-full"><Link to="/auth" onClick={() => setOpen(false)}><T>Sign in</T></Link></Button>}
-          <Button asChild className="mt-2 w-full"><Link to="/demo" onClick={() => setOpen(false)}><T>Open demo</T></Link></Button>
+          <Button asChild className="mt-2 w-full"><Link to={signedIn ? dashboardTo : "/auth"} onClick={() => setOpen(false)}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
         </div>
       )}
     </header>

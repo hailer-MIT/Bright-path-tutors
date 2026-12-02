@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DashHeader, Panel, Stat, StatusBadge } from "@/components/dash";
 import { COMMISSION, upcomingSessions } from "@/lib/demo-data";
+import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/demo/teacher")({
   head: () => ({ meta: [
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/demo/teacher")({
 });
 
 function SessionTimer({ minutes }: { minutes: number }) {
+  const { t } = useLang();
   const [left, setLeft] = useState(minutes * 60);
   const [running, setRunning] = useState(false);
   useEffect(() => {
@@ -32,12 +34,13 @@ function SessionTimer({ minutes }: { minutes: number }) {
   return (
     <div className="flex items-center gap-3">
       <span className="font-display text-3xl tabular-nums">{mm}:{ss}</span>
-      <Button size="sm" variant="outline" onClick={() => setRunning(!running)}>{running ? <><Square /> Pause</> : <><Play /> Start class</>}</Button>
+      <Button size="sm" variant="outline" onClick={() => setRunning(!running)}>{running ? <><Square /> {t("Pause")}</> : <><Play /> {t("Start class")}</>}</Button>
     </div>
   );
 }
 
 function Teacher() {
+  const { t } = useLang();
   const mine = upcomingSessions.filter((s) => s.tutor === "Dawit Mekonnen");
   const next = mine[0]!;
   const gross = 14400;
@@ -50,24 +53,24 @@ function Teacher() {
         <Stat label="Rating" value="4.9★" />
       </div>
       <Panel title="Next session" action={<StatusBadge status={next.status} />}>
-        <p className="font-medium">{next.subject} with {next.student}</p>
-        <p className="text-sm text-muted-foreground">{next.when} · {next.duration} min</p>
+        <p className="font-medium">{t(next.subject)} {t("with")} {next.student}</p>
+        <p className="text-sm text-muted-foreground">{t(next.when)} · {next.duration} {t("min")}</p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
           <SessionTimer minutes={next.duration} />
-          <Button asChild><a href={`https://${next.link}`} target="_blank" rel="noreferrer"><Video /> Open Google Meet</a></Button>
+          <Button asChild><a href={`https://${next.link}`} target="_blank" rel="noreferrer"><Video /> <T>Open Google Meet</T></a></Button>
         </div>
       </Panel>
       <Panel title="After class: log attendance & note">
-        <form className="grid gap-3 md:grid-cols-[auto_120px_1fr_auto]" onSubmit={(e) => { e.preventDefault(); toast.success("Saved — parent notified on Telegram"); }}>
-          <select className="h-9 rounded-md border bg-background px-3 text-sm"><option>Present</option><option>Absent</option><option>Late</option></select>
-          <Input type="number" placeholder="Score /100" />
-          <Input placeholder="Short note for the parent" />
-          <Button type="submit">Save</Button>
+        <form className="grid gap-3 md:grid-cols-[auto_120px_1fr_auto]" onSubmit={(e) => { e.preventDefault(); toast.success(t("Saved — parent notified on Telegram")); }}>
+          <select className="h-9 rounded-md border bg-background px-3 text-sm"><option>{t("Present")}</option><option>{t("Absent")}</option><option>{t("Late")}</option></select>
+          <Input type="number" placeholder={t("Score /100")} />
+          <Input placeholder={t("Short note for the parent")} />
+          <Button type="submit"><T>Save</T></Button>
         </form>
       </Panel>
       <Panel title="Upcoming">
         <ul className="divide-y">
-          {mine.map((s) => <li key={s.id} className="flex justify-between py-3 text-sm"><span>{s.when} · {s.subject} · {s.student}</span><StatusBadge status={s.status} /></li>)}
+          {mine.map((s) => <li key={s.id} className="flex justify-between py-3 text-sm"><span>{t(s.when)} · {t(s.subject)} · {s.student}</span><StatusBadge status={s.status} /></li>)}
         </ul>
       </Panel>
     </div>

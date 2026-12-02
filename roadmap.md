@@ -1,19 +1,18 @@
 
 ## Backlog
-- [x] Limit the remaining handoff work to saving and delivering the prepared ZIP; no further expansion, following the owner's remaining-credit constraint (exact usage cannot be guaranteed).
 - [x] Refresh Codex handoff with the December 2 enhancements, standing rules, verification gaps and phased backlog; deliver a versioned clean source-and-context ZIP without secrets or repository metadata.
-- [x] Tutor application: gender, email, phone, kebele/woreda/zone/region; private R2 uploads (CV, certificate required; experience letter, conduct/award optional); admin sees details + document links. Owner must run database/005-applications-plans.sql in Neon.
+- [x] Tutor application: gender, email, phone, kebele/woreda/zone/region; private R2 uploads (CV, certificate required; experience letter, conduct/award optional); admin sees details + document links. Owner confirmed database/005-applications-plans.sql applied successfully on 2 Dec 2026.
 - [x] Subscription plans Basic/Standard/Pro editable by admin on /admin, shown on /pricing (defaults until SQL is run).
 - [x] Account email bodies rebranded; admin save errors now shown instead of silently failing.
 - [ ] Owner: report the exact message shown when "Mark handled" fails, after the new deploy.
 - [ ] Owner: check AgentCourier logs/suppression for hailomasegede@gmail.com (others receive mail, so the sender works).
-- [ ] Replace "Open demo" with role sign-in: family (parent + managed students), student 13+, tutor, admin dashboards; keep /demo as a labelled sample tour.
-- [ ] Student registration with age field; under 13 blocked, parent creates and manages the student.
+- [x] Add parent/student signup, self-declared 13+ age gate, and private parent, student and tutor account routes; main navigation opens role-specific dashboards for verified users and keeps `/demo` as a sample tour.
+- [x] Parent-managed under-13 child records with recorded guardian/age self-attestation; no independent child login.
 - [ ] Rename Telegram bot to a Raey handle in BotFather (code still links @BrightPathTutors_Bot).
 - [x] Phase 1 look & feel: Raey Tutors rebrand, profile menu top-right, EN/አማ switch, Amharic for header, footer and public marketing pages.
-- [ ] Phase 1b: Amharic for sign-in, account, apply, tutors, admin and demo dashboards.
+- [x] Phase 1b code coverage: Amharic added for sign-in/reset, account, apply, tutors, admin and demo screens on 2 Dec 2026. Native-speaker review remains pending.
 - [x] Private R2 bucket raey-private-uploads created by owner; Worker binding PRIVATE_UPLOADS and tutor-document upload code added. Deployed upload/download acceptance remains unverified.
-- [ ] Phases 2–6: tutor recruitment, families/parental control/plans, Telegram screenshot payments, classes/calendar/attendance, Telegram roles + saved messages + audit log.
+- [ ] Remaining phases: live acceptance for tutor recruitment, family/account safeguards, manual payments and classes; verified Telegram account linking, saved messages and notifications.
 - [x] Make owner account the first administrator and confirm the live /admin page — owner confirmed access.
 - [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.
 - [x] Fix Better Auth 1.7 sign-in crash: app now generates account UUIDs (bpt_* ids have no DB default) and rate-limits per cf-connecting-ip; reproduced and verified sign-up/sign-in locally against 004-accounts.sql.
@@ -30,12 +29,22 @@
 - [x] Step 4 account foundation: sign-in/signup/recovery screens, server-checked private account/admin pages, separate roles, invitation acceptance, additive account SQL, and denial tests. Public demo remains sample-only.
 - [ ] Step 4 final verification: account tables, deployed secrets, confirmation/reset email and first administrator are working. Signed-in family flows, sign-out/cache behavior, rate limits and deployed password-hashing CPU remain unverified.
 - [ ] Back up and restore-test Neon records before the real pilot — requires owner-run export and isolated restore.
-- [ ] Verify deployed private tutor uploads/downloads and approval end-to-end — code exists; requires owner-confirmed 005 migration/deployment and agreed safeguarding/retention policies.
-- [ ] Add real booking and manual payments/progress — blocked by the verified foundation and agreed cancellation/payment rules.
-- [ ] Securely link Telegram to real accounts, run the pilot, and expand — blocked by verified account foundation and separate test bot.
+- [ ] Verify deployed private tutor uploads/downloads and approval end-to-end — owner confirmed migration 005 applied and PRIVATE_UPLOADS binding deployed on 2 Dec 2026; signed-in upload/read/approval and access-denial flows remain unverified, and safeguarding/retention policies still need agreement.
+- [ ] Verify manual payments on live Neon/R2 after owner applies migrations 009/010 and enters agreed values; add receipt/delivery acceptance. Payment submission/review/activation code now exists.
+- [x] Build first class calendar slice: admin schedules an active-plan session with an explicitly linked tutor and private meeting URL; users see only their own/authorized family's classes; tutor/admin attendance and progress notes are audit-logged. Apply migration 012. Recurrence, rescheduling/cancellation policy, and live acceptance remain.
+- [ ] Finish Telegram linking/notification acceptance on a separate test bot; apply migrations 013/014 and configure the confirmed bot username. Scheduled retries, queue retention and any production webhook cutover still require owner acceptance.
 - [x] Translate some homepage testimonials into Amharic (done Oct 16)
 - [x] Telegram bot live on the Cloudflare Worker (manual TELEGRAM_WEBHOOK_SECRET; do not rerun set-telegram-webhook.mjs, it re-registers the derived secret). Nov 30.
 - [x] Confirm Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors (build `npm run build:workers`, deploy `npx wrangler deploy`) — user action.
 - [x] Restore private admin application approval/rejection and Telegram request resolution on Neon with verified Better Auth roles.
-- [ ] Expand full tutor application review details/notes and audit history; harden existing private uploads with abuse controls, file-content validation and orphan cleanup.
-- [ ] Port testimonial submission/moderation from the old Lovable Cloud build.
+- [x] Tutor review history slice: admin-only internal notes plus durable approval/rejection events tied to the verified administrator account and timestamp; requires `database/006-application-review-history.sql` in Neon before deploy.
+- [x] Explicit tutor account association: an admin can link only an approved application to a verified Better Auth user whose email exactly matches; server adds the tutor role and records who linked it. Applications alone never grant tutor access. Migration 011 required; no public profile is automatically listed.
+- [x] Upload hardening slice: enforce 20 MB aggregate limit, check PDF/JPG/PNG file signatures server-side, and clean up uploaded objects after failed writes when the R2 binding supports delete; live abuse controls and acceptance remain pending.
+- [x] Student role and 13+ signup gate: self-declared date of birth is checked in Addis Ababa time by the UI and database insert trigger; signup assigns only parent/student roles and prevents later changes to account type/date of birth. New private student dashboard created; migration 007 must be applied before deployment.
+- [x] Parent-managed child records: parent-only create/list/deactivate stores only name + grade; parent confirms guardianship and under-13 status, with account id and timestamp recorded; no DOB, email or child login. Migration 008 required.
+- [x] Manual payments: owner-configurable Telebirr/CBE Birr, bilingual agreement/refund terms, per-plan days and approval start rule; authenticated payment proof uses private R2, random references, plan/terms/destination snapshots, admin reasoned review, and a single-statement subscription activation. Billing stays disabled until complete values are saved. Migrations 009/010 required; live acceptance remains pending.
+- [x] Class calendar slice: one-time class scheduling against an active subscription, linked tutor, included-session allowance and private HTTPS meeting link; Addis Ababa display/input timezone; tutor/admin attendance and progress notes; server-side family access checks. Migration 012 required; live acceptance remains pending.
+- [x] Telegram account-link slice: signed-in users issue hashed, single-use 10-minute tokens, connect only from private bot chat, revoke the link from account settings, and view role-scoped classes/notes; token payload is redacted from stored updates and legacy Telegram admin flags remain unused. Apply migration 013 and configure the confirmed bot username; live acceptance remains pending.
+- [x] Telegram notification slice: payment review and class, attendance and progress actions enqueue deduplicated bilingual messages for active linked accounts; sends are claimed, tracked, retried with bounded backoff on a later linked activity, and canceled on disconnect. Apply migration 014; no scheduled retry runner or live delivery acceptance yet.
+- [ ] Tutor review improvements: full application detail panel, notes/history and approved-account association are coded; live flow acceptance, agreed safeguarding checklist, anonymous upload abuse controls, content scanning beyond signature checks and orphan cleanup remain pending.
+- [x] Port account testimonial submission/moderation: parent/student submits English and/or Amharic with display consent, admin approves/rejects with history, and only approved live records appear publicly. Apply migration 015; historical Lovable rows are not imported.
