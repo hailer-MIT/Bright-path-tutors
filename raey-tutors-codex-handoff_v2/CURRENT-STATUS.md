@@ -33,7 +33,7 @@ Status labels: **code exists**, **owner-confirmed live**, **unverified**, **plan
 | Calendars/classes/attendance/progress | First implementation slice | Live records and role-scoped dashboards now exist; recurrence, rescheduling/cancellation, migration and live acceptance remain |
 | Telegram role menus | First implementation slice | Verified links and private class/note replies are coded; migration/config and live acceptance pending; no scheduled retry worker yet |
 | Audit history | Planned | Incoming Telegram updates/requests stored; no comprehensive action/outgoing-message log |
-| Testimonials | Samples only in current UI | Old fallback migration exists; portable submit/moderation feature not ported |
+| Testimonials | Submission/moderation coded; migration pending | Parent/student submits English and/or Amharic with public-display consent; admin approves/rejects with history; only approved rows display; apply migration 015; historical rows are not imported |
 
 ## Tutor application: exact implementation
 Fields: name, gender (female/male choices currently), email, phone, optional Telegram username; kebele, woreda, zone/subcity, region/city; subjects, years of experience, optional bio and references. Three steps: identity/location, teaching, documents/references.
