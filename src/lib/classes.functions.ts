@@ -89,15 +89,28 @@ export const scheduleClass = createServerFn({ method: "POST" })
          select e.id,$3,case when $4='student' then e.learner_id end,case when $4='managed_child' then e.learner_id end,$5,$6,$7,$8,$9,$10
          from eligible e
          where (select count(*) from public.bpt_classes old where old.subscription_id=e.id and old.status<>'cancelled') < (e.plan_snapshot->>'sessions_included')::integer
-         returning id
+         returning id,tutor_user_id,student_user_id,managed_child_id,subject
        ), logged as (
          insert into public.bpt_class_events(class_id,actor_id,action)
-         select id,$10,'created' from inserted returning class_id
-       ) select class_id from logged`,
+         select id,$10,'created' from inserted returning id,class_id
+       ), targets as (
+         select distinct i.id as class_id,t.user_id from inserted i cross join lateral (
+           select i.tutor_user_id as user_id
+           union all select i.student_user_id where i.student_user_id is not null
+           union all select f.parent_id from public.bpt_family_relationships f where f.student_id=i.student_user_id and f.status='accepted'
+           union all select mc.parent_id from public.bpt_managed_children mc where mc.id=i.managed_child_id
+         ) t join public.bpt_telegram_account_links link on link.user_id=t.user_id and link.revoked_at is null
+       ), notified as (
+         insert into public.bpt_telegram_notification_outbox(user_id,event_type,message_en,message_am,dedupe_key)
+         select t.user_id,'class_scheduled','A new '||i.subject||' class is scheduled. Use /sessions in the Raey Tutors bot to view the time and join link.', 'አዲስ የ'||i.subject||' ትምህርት ተመድቧል። ሰዓቱንና የመቀላቀያ ሊንኩን ለማየት በRaey Tutors ቦት /sessions ይጠቀሙ።','class-scheduled:'||t.class_id||':'||t.user_id
+         from targets t join inserted i on i.id=t.class_id on conflict(user_id,dedupe_key) do nothing returning user_id
+       ) select i.id as class_id,n.user_id from inserted i join logged l on l.class_id=i.id left join notified n on true`,
       [data.planSubscriptionId, data.learnerId, data.tutorUserId, data.learnerKind, data.subject,
         data.startsAt, data.durationMinutes, data.meetingProvider, data.meetingUrl, account.user.id],
     );
     if (!result.rows.length) throw new Error("An active plan, linked tutor, or remaining session allowance could not be found.");
+    const { dispatchTelegramNotifications } = await import("./telegram-notifications.server");
+    await Promise.allSettled([...new Set(result.rows.map((r) => r["user_id"]).filter((id): id is string => typeof id === "string"))].map((id) => dispatchTelegramNotifications(id)));
     return { ok: true, id: String(result.rows[0]["class_id"]) };
   });
 
@@ -112,10 +125,20 @@ export const saveClassAttendance = createServerFn({ method: "POST" })
       `with allowed as (select id from public.bpt_classes where id=$1 and (tutor_user_id=$2 or exists(select 1 from public.bpt_roles where user_id=$2 and role='admin'))), saved as (
         insert into public.bpt_class_attendance(class_id,status,note,marked_by) select id,$3,$4,$2 from allowed
         on conflict(class_id) do update set status=excluded.status,note=excluded.note,marked_by=excluded.marked_by,updated_at=now() returning class_id
-      ), logged as (insert into public.bpt_class_events(class_id,actor_id,action) select class_id,$2,'attendance_saved' from saved returning class_id) select class_id from logged`,
+      ), logged as (insert into public.bpt_class_events(class_id,actor_id,action) select class_id,$2,'attendance_saved' from saved returning id,class_id), targets as (
+        select distinct l.id as event_id,l.class_id,r.user_id,c.subject from logged l join public.bpt_classes c on c.id=l.class_id cross join lateral (
+          select c.student_user_id as user_id where c.student_user_id is not null
+          union all select f.parent_id from public.bpt_family_relationships f where f.student_id=c.student_user_id and f.status='accepted'
+          union all select mc.parent_id from public.bpt_managed_children mc where mc.id=c.managed_child_id
+        ) r join public.bpt_telegram_account_links link on link.user_id=r.user_id and link.revoked_at is null
+      ), notified as (insert into public.bpt_telegram_notification_outbox(user_id,event_type,message_en,message_am,dedupe_key)
+        select t.user_id,'attendance_saved','Attendance was updated for '||t.subject||'. Use /sessions to view it.','የ'||t.subject||' ትምህርት የመገኘት መረጃ ተዘምኗል። ለማየት /sessions ይጠቀሙ።','attendance:'||t.event_id||':'||t.user_id from targets t on conflict(user_id,dedupe_key) do nothing returning user_id,dedupe_key
+      ) select l.class_id,n.user_id from logged l left join notified n on n.dedupe_key like 'attendance:'||l.id||':%'`,
       [data.id, account.user.id, data.status, data.note],
     );
     if (!result.rows.length) throw new Error("Class not found or tutor/admin access required.");
+    const { dispatchTelegramNotifications } = await import("./telegram-notifications.server");
+    await Promise.allSettled([...new Set(result.rows.map((r) => r["user_id"]).filter((id): id is string => typeof id === "string"))].map((id) => dispatchTelegramNotifications(id)));
     return { ok: true };
   });
 
@@ -130,9 +153,19 @@ export const saveClassProgressNote = createServerFn({ method: "POST" })
       `with allowed as (select id from public.bpt_classes where id=$1 and (tutor_user_id=$2 or exists(select 1 from public.bpt_roles where user_id=$2 and role='admin'))), saved as (
         insert into public.bpt_class_progress_notes(class_id,content,updated_by) select id,$3,$2 from allowed
         on conflict(class_id) do update set content=excluded.content,updated_by=excluded.updated_by,updated_at=now() returning class_id
-      ), logged as (insert into public.bpt_class_events(class_id,actor_id,action) select class_id,$2,'progress_note_saved' from saved returning class_id) select class_id from logged`,
+      ), logged as (insert into public.bpt_class_events(class_id,actor_id,action) select class_id,$2,'progress_note_saved' from saved returning id,class_id), targets as (
+        select distinct l.id as event_id,l.class_id,r.user_id,c.subject from logged l join public.bpt_classes c on c.id=l.class_id cross join lateral (
+          select c.student_user_id as user_id where c.student_user_id is not null
+          union all select f.parent_id from public.bpt_family_relationships f where f.student_id=c.student_user_id and f.status='accepted'
+          union all select mc.parent_id from public.bpt_managed_children mc where mc.id=c.managed_child_id
+        ) r join public.bpt_telegram_account_links link on link.user_id=r.user_id and link.revoked_at is null
+      ), notified as (insert into public.bpt_telegram_notification_outbox(user_id,event_type,message_en,message_am,dedupe_key)
+        select t.user_id,'progress_note_saved','A tutor added a progress note for '||t.subject||'. Open your Raey Tutors account to read it.','አስተማሪው ስለ'||t.subject||' የእድገት ማስታወሻ አክሏል። ለማንበብ የRaey Tutors መለያዎን ይክፈቱ።','progress:'||t.event_id||':'||t.user_id from targets t on conflict(user_id,dedupe_key) do nothing returning user_id,dedupe_key
+      ) select l.class_id,n.user_id from logged l left join notified n on n.dedupe_key like 'progress:'||l.id||':%'`,
       [data.id, account.user.id, data.content],
     );
     if (!result.rows.length) throw new Error("Class not found or tutor/admin access required.");
+    const { dispatchTelegramNotifications } = await import("./telegram-notifications.server");
+    await Promise.allSettled([...new Set(result.rows.map((r) => r["user_id"]).filter((id): id is string => typeof id === "string"))].map((id) => dispatchTelegramNotifications(id)));
     return { ok: true };
   });

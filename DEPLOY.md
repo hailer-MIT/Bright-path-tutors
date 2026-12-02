@@ -31,9 +31,9 @@ Owner dashboard access is required for deployment, redirects, provider verificat
    - Deploy command: `npx wrangler deploy`
 3. Worker → Settings → Variables and Secrets → add as **Secret**:
    - `TELEGRAM_BOT_TOKEN` — test bot token
-   - `TELEGRAM_BOT_USERNAME` — confirmed bot username, required for account-link deep links
    - `TELEGRAM_WEBHOOK_SECRET` — any letters/numbers password you invent
    - `DATABASE_URL` — the Neon connection string
+   Set `TELEGRAM_BOT_USERNAME` separately as a non-secret variable after confirming the real bot username; it is required to create account-link deep links.
 4. Redeploy. You get a URL like `https://bright-path-tutors.<you>.workers.dev`.
 5. Point the test bot at it — paste in your browser:
    ```

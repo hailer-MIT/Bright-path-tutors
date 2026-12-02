@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createHash, timingSafeEqual } from "crypto";
 import { consumeTelegramLinkToken, getPendingAction, getTelegramAccount, getTelegramClasses, insertBotRequest, recordUpdate, setPendingAction } from "@/lib/store.server";
 import { hasDb, sendScreen, tg, webhookSecret } from "@/lib/telegram.server";
+import { dispatchTelegramNotifications } from "@/lib/telegram-notifications.server";
 
 function safeEqual(a: string, b: string) {
   const l = Buffer.from(a);
@@ -188,6 +189,14 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
               return Response.json({ ok: true });
             }
             await onText(chatId, from?.first_name ?? "there", update.message.text);
+          }
+          if (hasDb()) {
+            try {
+              const linkedAccount = await getTelegramAccount(chatId);
+              if (linkedAccount) await dispatchTelegramNotifications(linkedAccount.userId);
+            } catch {
+              console.warn("Telegram notice delivery is unavailable.");
+            }
           }
         } catch (e) {
           console.error(e);
