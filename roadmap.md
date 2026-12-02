@@ -1,5 +1,7 @@
 
 ## Backlog
+- [x] Limit the remaining handoff work to saving and delivering the prepared ZIP; no further expansion, following the owner's remaining-credit constraint (exact usage cannot be guaranteed).
+- [x] Refresh Codex handoff with the December 2 enhancements, standing rules, verification gaps and phased backlog; deliver a versioned clean source-and-context ZIP without secrets or repository metadata.
 - [x] Tutor application: gender, email, phone, kebele/woreda/zone/region; private R2 uploads (CV, certificate required; experience letter, conduct/award optional); admin sees details + document links. Owner must run database/005-applications-plans.sql in Neon.
 - [x] Subscription plans Basic/Standard/Pro editable by admin on /admin, shown on /pricing (defaults until SQL is run).
 - [x] Account email bodies rebranded; admin save errors now shown instead of silently failing.
@@ -10,14 +12,14 @@
 - [ ] Rename Telegram bot to a Raey handle in BotFather (code still links @BrightPathTutors_Bot).
 - [x] Phase 1 look & feel: Raey Tutors rebrand, profile menu top-right, EN/አማ switch, Amharic for header, footer and public marketing pages.
 - [ ] Phase 1b: Amharic for sign-in, account, apply, tutors, admin and demo dashboards.
-- [x] Private R2 bucket raey-private-uploads created by owner; Worker binding PRIVATE_UPLOADS added in wrangler.jsonc. Upload code comes with phase 2.
+- [x] Private R2 bucket raey-private-uploads created by owner; Worker binding PRIVATE_UPLOADS and tutor-document upload code added. Deployed upload/download acceptance remains unverified.
 - [ ] Phases 2–6: tutor recruitment, families/parental control/plans, Telegram screenshot payments, classes/calendar/attendance, Telegram roles + saved messages + audit log.
 - [x] Make owner account the first administrator and confirm the live /admin page — owner confirmed access.
 - [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.
 - [x] Fix Better Auth 1.7 sign-in crash: app now generates account UUIDs (bpt_* ids have no DB default) and rate-limits per cf-connecting-ip; reproduced and verified sign-up/sign-in locally against 004-accounts.sql.
 - [x] Deploy the fix and confirm live /api/public/auth/ok — requires owner Cloudflare build; Better Auth also refuses to start if bpt_* tables are missing in Neon — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
 - [ ] Configure www → root redirect — requires owner Cloudflare DNS/rules access.
-- [x] Move account sender to accounts@raeytutors.com — blocked by AgentCourier domain verification, sender creation and confirmed sending permission; retain existing sender until verified.
+- [x] Move account sender to accounts@raeytutors.com — AgentCourier domain verified and reset-email delivery confirmed by owner.
 - [ ] Move Telegram webhook to raeytutors.com with the existing manual secret — requires owner-held Cloudflare webhook secret; preserve pending messages.
 - [x] Prepare AgentCourier account email transport using its official outbound API, provider selection, failure checks, tests and DNS/host setup guide; preserve Resend compatibility and required email verification.
 - [x] Verify actual AgentCourier confirmation/reset recipient delivery on the purchased domain — requires owner inbox access and configured sender.
@@ -28,12 +30,12 @@
 - [x] Step 4 account foundation: sign-in/signup/recovery screens, server-checked private account/admin pages, separate roles, invitation acceptance, additive account SQL, and denial tests. Public demo remains sample-only.
 - [ ] Step 4 final verification: account tables, deployed secrets, confirmation/reset email and first administrator are working. Signed-in family flows, sign-out/cache behavior, rate limits and deployed password-hashing CPU remain unverified.
 - [ ] Back up and restore-test Neon records before the real pilot — requires owner-run export and isolated restore.
-- [ ] Add private uploads and tutor approval — blocked by R2 account setup and document/safeguarding policies.
+- [ ] Verify deployed private tutor uploads/downloads and approval end-to-end — code exists; requires owner-confirmed 005 migration/deployment and agreed safeguarding/retention policies.
 - [ ] Add real booking and manual payments/progress — blocked by the verified foundation and agreed cancellation/payment rules.
 - [ ] Securely link Telegram to real accounts, run the pilot, and expand — blocked by verified account foundation and separate test bot.
 - [x] Translate some homepage testimonials into Amharic (done Oct 16)
 - [x] Telegram bot live on the Cloudflare Worker (manual TELEGRAM_WEBHOOK_SECRET; do not rerun set-telegram-webhook.mjs, it re-registers the derived secret). Nov 30.
 - [x] Confirm Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors (build `npm run build:workers`, deploy `npx wrangler deploy`) — user action.
 - [x] Restore private admin application approval/rejection and Telegram request resolution on Neon with verified Better Auth roles.
-- [ ] Add tutor application detail/review notes, audit history and safe document handling; public file inputs do not upload yet.
+- [ ] Expand full tutor application review details/notes and audit history; harden existing private uploads with abuse controls, file-content validation and orphan cleanup.
 - [ ] Port testimonial submission/moderation from the old Lovable Cloud build.
