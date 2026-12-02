@@ -16,7 +16,10 @@ export function createAccounts() {
   return betterAuth({
     secret, baseURL, basePath: "/api/public/auth", trustedOrigins: [baseURL],
     database: kyselyAdapter(createAccountDatabase(), { type: "postgres", transaction: false }),
-    user: { modelName: "bpt_user", changeEmail: { enabled: false } },
+    user: { modelName: "bpt_user", changeEmail: { enabled: false }, additionalFields: {
+      accountType: { type: ["parent", "student"], required: false, defaultValue: "parent", input: true },
+      dateOfBirth: { type: "string", required: true, input: true },
+    } },
     session: { modelName: "bpt_session", cookieCache: { enabled: false } },
     account: { modelName: "bpt_account" },
     verification: { modelName: "bpt_verification" },

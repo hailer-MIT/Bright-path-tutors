@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { DashHeader, Panel, Stat, Trend } from "@/components/dash";
 import { children, upcomingSessions } from "@/lib/demo-data";
+import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/demo/student")({
   head: () => ({ meta: [
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/demo/student")({
 });
 
 function Student() {
+  const { t } = useLang();
   const me = children[0]!;
   const mine = upcomingSessions.filter((s) => s.student === me.name);
   const next = mine[0]!;
@@ -34,8 +36,8 @@ function Student() {
         <ul className="divide-y">
           {mine.map((s) => (
             <li key={s.id} className="flex items-center justify-between py-3 text-sm">
-              <span>{s.when} · {s.subject} with {s.tutor}</span>
-              <Button size="sm" variant="outline" asChild><a href={`https://${s.link}`} target="_blank" rel="noreferrer"><Video /> Join</a></Button>
+              <span>{s.when} · {t(s.subject)} {t("with")} {s.tutor}</span>
+              <Button size="sm" variant="outline" asChild><a href={`https://${s.link}`} target="_blank" rel="noreferrer"><Video /> <T>Join</T></a></Button>
             </li>
           ))}
         </ul>
@@ -43,9 +45,9 @@ function Student() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="My progress"><Trend values={me.trend} /></Panel>
         <Panel title="Leave a testimonial">
-          <form onSubmit={(e) => { e.preventDefault(); toast.success("Thanks! Sent to admin for review."); (e.target as HTMLFormElement).reset(); }} className="space-y-3">
-            <Textarea placeholder="How has tutoring helped you?" rows={4} required />
-            <Button type="submit">Submit</Button>
+          <form onSubmit={(e) => { e.preventDefault(); toast.success(t("Thanks! Sent to admin for review.")); (e.target as HTMLFormElement).reset(); }} className="space-y-3">
+            <Textarea placeholder={t("How has tutoring helped you?")} rows={4} required />
+            <Button type="submit"><T>Submit</T></Button>
           </form>
         </Panel>
       </div>
