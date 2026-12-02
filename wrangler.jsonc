@@ -12,7 +12,7 @@
   // Non-secret settings. Private values stay as dashboard Secrets.
   "vars": {
     "AUTH_EMAIL_PROVIDER": "agentcourier",
-    "AUTH_EMAIL_FROM": "accounts@brightpathtutors.de5.net",
+    "AUTH_EMAIL_FROM": "accounts@raeytutors.com",
     "BETTER_AUTH_URL": "https://raeytutors.com"
   }
 }
