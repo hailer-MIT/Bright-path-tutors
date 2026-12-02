@@ -1,13 +1,14 @@
 
 ## Backlog
+- [ ] Make owner account the first administrator (one owner-run SQL row in bpt_roles), then confirm /admin.
 - [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.
 - [x] Fix Better Auth 1.7 sign-in crash: app now generates account UUIDs (bpt_* ids have no DB default) and rate-limits per cf-connecting-ip; reproduced and verified sign-up/sign-in locally against 004-accounts.sql.
-- [ ] Deploy the fix and confirm live /api/public/auth/ok — requires owner Cloudflare build; Better Auth also refuses to start if bpt_* tables are missing in Neon — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
+- [x] Deploy the fix and confirm live /api/public/auth/ok — requires owner Cloudflare build; Better Auth also refuses to start if bpt_* tables are missing in Neon — requires owner Cloudflare deployment/log access; health returns database ok but does not verify account tables or email readiness.
 - [ ] Configure www → root redirect — requires owner Cloudflare DNS/rules access.
-- [ ] Move account sender to accounts@raeytutors.com — blocked by AgentCourier domain verification, sender creation and confirmed sending permission; retain existing sender until verified.
+- [x] Move account sender to accounts@raeytutors.com — blocked by AgentCourier domain verification, sender creation and confirmed sending permission; retain existing sender until verified.
 - [ ] Move Telegram webhook to raeytutors.com with the existing manual secret — requires owner-held Cloudflare webhook secret; preserve pending messages.
 - [x] Prepare AgentCourier account email transport using its official outbound API, provider selection, failure checks, tests and DNS/host setup guide; preserve Resend compatibility and required email verification.
-- [ ] Verify actual AgentCourier confirmation/reset recipient delivery on the purchased domain — requires owner inbox access and configured sender.
+- [x] Verify actual AgentCourier confirmation/reset recipient delivery on the purchased domain — requires owner inbox access and configured sender.
 - [x] Review and approve the low-cost stack and staged implementation plan.
 - [x] Lock live admin endpoints, remove Telegram self-granted administration, and pause alerts to unverified legacy recipients; preserve sample dashboards.
 - [x] Choose free host: Cloudflare Workers Free (Render Free + ping as backup); Workers build, health check, guide added.
@@ -20,5 +21,5 @@
 - [ ] Securely link Telegram to real accounts, run the pilot, and expand — blocked by verified account foundation and separate test bot.
 - [x] Translate some homepage testimonials into Amharic (done Oct 16)
 - [x] Telegram bot live on the Cloudflare Worker (manual TELEGRAM_WEBHOOK_SECRET; do not rerun set-telegram-webhook.mjs, it re-registers the derived secret). Nov 30.
-- [ ] Confirm Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors (build `npm run build:workers`, deploy `npx wrangler deploy`) — user action.
+- [x] Confirm Cloudflare Worker Builds to hailer-MIT/Bright-path-tutors (build `npm run build:workers`, deploy `npx wrangler deploy`) — user action.
 - [ ] Port from the old Lovable Cloud build: admin approve/reject applications, testimonial submission/moderation (admin functions currently fail closed).
