@@ -54,7 +54,7 @@ async function onText(chatId: number, name: string, text: string) {
   const cmd = cmdOf(text);
   switch (cmd) {
     case "/start":
-      await sendScreen(chatId, "menu", `Hi ${name} 👋 Welcome to Bright Path Tutors (demo, sample data).\n\n`);
+      await sendScreen(chatId, "menu", `Hi ${name} 👋 Welcome to Raey Tutors (demo, sample data).\n\n`);
       return;
     case "/menu":
       await sendScreen(chatId, "menu");

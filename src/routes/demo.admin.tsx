@@ -8,10 +8,10 @@ import { applications, COMMISSION, payments } from "@/lib/demo-data";
 
 export const Route = createFileRoute("/demo/admin")({
   head: () => ({ meta: [
-    { title: "Admin Demo | Bright Path Tutors" },
-    { name: "description", content: "Sample tutor recruitment and payment administration for Bright Path Tutors." },
-    { property: "og:title", content: "Admin Demo | Bright Path Tutors" },
-    { property: "og:description", content: "Sample tutor recruitment and payment administration for Bright Path Tutors." },
+    { title: "Admin Demo | Raey Tutors" },
+    { name: "description", content: "Sample tutor recruitment and payment administration for Raey Tutors." },
+    { property: "og:title", content: "Admin Demo | Raey Tutors" },
+    { property: "og:description", content: "Sample tutor recruitment and payment administration for Raey Tutors." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),

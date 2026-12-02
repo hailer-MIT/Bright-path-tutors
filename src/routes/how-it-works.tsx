@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { PageIntro, PublicPage } from "@/components/site-chrome";
+import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
-      { title: "How it works — Bright Path Tutors" },
+      { title: "How it works — Raey Tutors" },
       { name: "description", content: "Find, book, pay and track progress in four simple steps." },
-      { property: "og:title", content: "How it works — Bright Path Tutors" },
+      { property: "og:title", content: "How it works — Raey Tutors" },
       { property: "og:description", content: "Find, book, pay and track progress in four simple steps." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -24,6 +25,7 @@ const steps = [
 ];
 
 function HowItWorks() {
+  const { t } = useLang();
   return (
     <PublicPage>
       <PageIntro eyebrow="How it works" title="Four steps from search to results" text="Built for busy parents who want accountability, not just a phone number." />
@@ -31,12 +33,12 @@ function HowItWorks() {
         {steps.map((s) => (
           <div key={s.n} className="rounded-2xl border bg-card p-8">
             <p className="font-display text-4xl text-accent">{s.n}</p>
-            <h3 className="mt-3 text-xl font-semibold">{s.t}</h3>
-            <p className="mt-2 text-muted-foreground">{s.d}</p>
+            <h3 className="mt-3 text-xl font-semibold">{t(s.t)}</h3>
+            <p className="mt-2 text-muted-foreground">{t(s.d)}</p>
           </div>
         ))}
       </section>
-      <div className="mx-auto mt-10 max-w-6xl px-4"><Button size="lg" asChild><Link to="/tutors">Find a tutor</Link></Button></div>
+      <div className="mx-auto mt-10 max-w-6xl px-4"><Button size="lg" asChild><Link to="/tutors"><T>Find a tutor</T></Link></Button></div>
     </PublicPage>
   );
 }

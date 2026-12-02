@@ -7,9 +7,9 @@ import { children, payments, sessionNotes, upcomingSessions } from "@/lib/demo-d
 
 export const Route = createFileRoute("/demo/parent")({
   head: () => ({ meta: [
-    { title: "Parent Demo | Bright Path Tutors" },
+    { title: "Parent Demo | Raey Tutors" },
     { name: "description", content: "Review sample family bookings, payments, and student progress." },
-    { property: "og:title", content: "Parent Demo | Bright Path Tutors" },
+    { property: "og:title", content: "Parent Demo | Raey Tutors" },
     { property: "og:description", content: "Review sample family bookings, payments, and student progress." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

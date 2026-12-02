@@ -9,9 +9,9 @@ import { disciplines, tutors } from "@/lib/demo-data";
 export const Route = createFileRoute("/tutors")({
   head: () => ({
     meta: [
-      { title: "Find a tutor — Bright Path Tutors" },
+      { title: "Find a tutor — Raey Tutors" },
       { name: "description", content: "Browse vetted tutors by subject and grade band." },
-      { property: "og:title", content: "Find a tutor — Bright Path Tutors" },
+      { property: "og:title", content: "Find a tutor — Raey Tutors" },
       { property: "og:description", content: "Browse vetted tutors by subject and grade band." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

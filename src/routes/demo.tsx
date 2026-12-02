@@ -5,9 +5,9 @@ import { Logo } from "@/components/site-chrome";
 export const Route = createFileRoute("/demo")({
   head: () => ({
     meta: [
-      { title: "Demo dashboards — Bright Path Tutors" },
+      { title: "Demo dashboards — Raey Tutors" },
       { name: "description", content: "Clickable demo of the admin, teacher, parent and student dashboards." },
-      { property: "og:title", content: "Demo dashboards — Bright Path Tutors" },
+      { property: "og:title", content: "Demo dashboards — Raey Tutors" },
       { property: "og:description", content: "Clickable demo of the role dashboards." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { PublicPage } from "@/components/site-chrome";
 import { accountClient } from "@/lib/account-client";
 import { accountHead } from "@/lib/account-meta";
-export const Route = createFileRoute("/reset-password")({ validateSearch: (s: Record<string, unknown>) => ({ token: typeof s["token"] === "string" ? s["token"] : "" }), head: () => accountHead("New password", "Set a new password for your Bright Path Tutors account."), component: ResetPassword });
+export const Route = createFileRoute("/reset-password")({ validateSearch: (s: Record<string, unknown>) => ({ token: typeof s["token"] === "string" ? s["token"] : "" }), head: () => accountHead("New password", "Set a new password for your Raey Tutors account."), component: ResetPassword });
 function ResetPassword() {
   const { token } = Route.useSearch(); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   return <PublicPage><section className="mx-auto max-w-md px-4 py-16"><h1 className="text-3xl font-semibold">New password</h1>

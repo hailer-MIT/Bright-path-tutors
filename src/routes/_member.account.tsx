@@ -8,7 +8,7 @@ import { PublicPage } from "@/components/site-chrome";
 import { SignOutButton } from "@/components/account-access";
 import { getPersonalAccount, inviteStudent, respondToFamilyInvite, savePersonalProfile } from "@/lib/account.functions";
 import { accountHead } from "@/lib/account-meta";
-export const Route = createFileRoute("/_member/account")({ loader: () => getPersonalAccount(), head: () => accountHead("My account", "Your personal profile and family at Bright Path Tutors."), component: Account });
+export const Route = createFileRoute("/_member/account")({ loader: () => getPersonalAccount(), head: () => accountHead("My account", "Your personal profile and family at Raey Tutors."), component: Account });
 function Account() {
   const data = Route.useLoaderData(); const router = useRouter(); const [busy, setBusy] = useState(false);
   async function run(action: () => Promise<unknown>, message: string) { setBusy(true); try { await action(); await router.invalidate(); toast.success(message); } catch (e) { toast.error(e instanceof Error ? e.message : "Unable to save."); } finally { setBusy(false); } }

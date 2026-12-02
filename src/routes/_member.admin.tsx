@@ -6,7 +6,7 @@ import { PublicPage } from "@/components/site-chrome";
 import { SignOutButton } from "@/components/account-access";
 import { getPrivateAdmin, changePrivateApplication, resolvePrivateRequest } from "@/lib/private-admin.functions";
 import { accountHead } from "@/lib/account-meta";
-export const Route = createFileRoute("/_member/admin")({ beforeLoad: ({ context }) => { if (!context.account.roles.includes("admin")) throw redirect({ to: "/account" }); }, loader: () => getPrivateAdmin(), head: () => accountHead("Private administration", "Private tutor applications and Telegram requests at Bright Path Tutors."), component: Admin });
+export const Route = createFileRoute("/_member/admin")({ beforeLoad: ({ context }) => { if (!context.account.roles.includes("admin")) throw redirect({ to: "/account" }); }, loader: () => getPrivateAdmin(), head: () => accountHead("Private administration", "Private tutor applications and Telegram requests at Raey Tutors."), component: Admin });
 function Admin() {
   const data = Route.useLoaderData(); const router = useRouter(); const [busy, setBusy] = useState(false);
   async function run(action: () => Promise<unknown>) { setBusy(true); try { await action(); await router.invalidate(); toast.success("Saved"); } catch (e) { toast.error(e instanceof Error ? e.message : "Unable to save."); } finally { setBusy(false); } }

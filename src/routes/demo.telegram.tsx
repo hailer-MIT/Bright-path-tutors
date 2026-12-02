@@ -5,10 +5,10 @@ import { DashHeader, Panel } from "@/components/dash";
 
 export const Route = createFileRoute("/demo/telegram")({
   head: () => ({ meta: [
-    { title: "Telegram Demo | Bright Path Tutors" },
-    { name: "description", content: "Explore sample tutoring conversations and the Bright Path Tutors bot." },
-    { property: "og:title", content: "Telegram Demo | Bright Path Tutors" },
-    { property: "og:description", content: "Explore sample tutoring conversations and the Bright Path Tutors bot." },
+    { title: "Telegram Demo | Raey Tutors" },
+    { name: "description", content: "Explore sample tutoring conversations and the Raey Tutors bot." },
+    { property: "og:title", content: "Telegram Demo | Raey Tutors" },
+    { property: "og:description", content: "Explore sample tutoring conversations and the Raey Tutors bot." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
@@ -20,7 +20,7 @@ type Msg = { from: "bot" | "me"; text: string; buttons?: string[] };
 const replies: Record<string, Msg> = {
   "📅 My sessions": { from: "bot", text: "Upcoming for Ruth:\n• Today 16:00 — Maths with Dawit\n• Thu 16:00 — Physics with Dawit (⚠️ awaiting payment)", buttons: ["💳 Pay Thu session", "🔁 Reschedule"] },
   "📊 Weekly report": { from: "bot", text: "Ruth · week of Oct 7\nAttendance: 2/2 ✅\nAvg score: 81 (+3)\nTutor note: “Quadratic equations mastered.”", buttons: ["📅 My sessions"] },
-  "💳 Pay Thu session": { from: "bot", text: "Pay 450 ETB to Bright Path Tutors via Telebirr.\nReference: BPT-3021", buttons: ["✅ I've paid"] },
+  "💳 Pay Thu session": { from: "bot", text: "Pay 450 ETB to Raey Tutors via Telebirr.\nReference: BPT-3021", buttons: ["✅ I've paid"] },
   "✅ I've paid": { from: "bot", text: "Thanks! Admin will confirm shortly. You'll get a receipt here. 🧾", buttons: ["📅 My sessions", "📊 Weekly report"] },
   "🔁 Reschedule": { from: "bot", text: "Pick a new time:", buttons: ["Fri 16:00", "Sat 10:00"] },
   "Fri 16:00": { from: "bot", text: "Request sent to Dawit. We'll confirm here. ✅", buttons: ["📅 My sessions"] },
@@ -55,7 +55,7 @@ function TelegramDemo() {
         <div className="flex h-[600px] flex-col overflow-hidden rounded-3xl border bg-secondary shadow-lg">
           <div className="flex items-center gap-2 bg-primary p-3 text-primary-foreground">
             <div className="grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-foreground"><Send className="h-4 w-4" /></div>
-            <div><p className="text-sm font-medium">Bright Path Tutors</p><p className="text-xs opacity-75">bot</p></div>
+            <div><p className="text-sm font-medium">Raey Tutors</p><p className="text-xs opacity-75">bot</p></div>
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
             {msgs.map((m, i) => (

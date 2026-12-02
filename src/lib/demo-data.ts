@@ -1,5 +1,5 @@
 // Sample data for the clickable demo. Not real people.
-export const BRAND = "Bright Path Tutors";
+export const BRAND = "Raey Tutors";
 
 export const disciplines = ["Mathematics", "Physics", "Chemistry", "Biology", "English", "Amharic"] as const;
 

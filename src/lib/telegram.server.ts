@@ -69,7 +69,7 @@ export const screens: Record<string, Screen> = {
     buttons: [["📅 My sessions", "sessions"], ["⬅️ Menu", "menu"]],
   },
   pay: {
-    text: "Pay 450 ETB to Bright Path Tutors via Telebirr.\nReference: BPT-3021",
+    text: "Pay 450 ETB to Raey Tutors via Telebirr.\nReference: BPT-3021",
     buttons: [["✅ I've paid", "paid"], ["⬅️ Menu", "menu"]],
   },
   paid: {

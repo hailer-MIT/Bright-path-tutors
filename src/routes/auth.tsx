@@ -12,7 +12,7 @@ import { accountHead } from "@/lib/account-meta";
 import { safeAccountRedirect } from "@/lib/account-policy";
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: "/account" | "/admin" } => ({ redirect: safeAccountRedirect(s["redirect"]) }),
-  loader: () => getAccountState(), head: () => accountHead("Sign in", "Sign in to your Bright Path Tutors account."), component: Auth,
+  loader: () => getAccountState(), head: () => accountHead("Sign in", "Sign in to your Raey Tutors account."), component: Auth,
 });
 function Auth() {
   const state = Route.useLoaderData(); const search = Route.useSearch(); const router = useRouter(); const queries = useQueryClient();

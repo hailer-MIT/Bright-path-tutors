@@ -14,10 +14,10 @@ import { submitApplication } from "@/lib/applications.functions";
 export const Route = createFileRoute("/apply")({
   head: () => ({
     meta: [
-      { title: "Become a tutor — Bright Path Tutors" },
-      { name: "description", content: "Apply to teach with Bright Path Tutors. Get students and guaranteed payment." },
-      { property: "og:title", content: "Become a tutor — Bright Path Tutors" },
-      { property: "og:description", content: "Apply to teach with Bright Path Tutors." },
+      { title: "Become a tutor — Raey Tutors" },
+      { name: "description", content: "Apply to teach with Raey Tutors. Get students and guaranteed payment." },
+      { property: "og:title", content: "Become a tutor — Raey Tutors" },
+      { property: "og:description", content: "Apply to teach with Raey Tutors." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
