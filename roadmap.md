@@ -2,7 +2,7 @@
 ## Backlog
 - [x] Phase 1 look & feel: Raey Tutors rebrand, profile menu top-right, EN/አማ switch, Amharic for header, footer and public marketing pages.
 - [ ] Phase 1b: Amharic for sign-in, account, apply, tutors, admin and demo dashboards.
-- [ ] Create private R2 bucket + Worker binding — owner Cloudflare step (guide given 2026-12-02); then phase 2 tutor uploads.
+- [x] Private R2 bucket raey-private-uploads created by owner; Worker binding PRIVATE_UPLOADS added in wrangler.jsonc. Upload code comes with phase 2.
 - [ ] Phases 2–6: tutor recruitment, families/parental control/plans, Telegram screenshot payments, classes/calendar/attendance, Telegram roles + saved messages + audit log.
 - [x] Make owner account the first administrator and confirm the live /admin page — owner confirmed access.
 - [x] Set account origin to https://raeytutors.com in repository configuration; targeted tests passed.

@@ -26,3 +26,4 @@
 - Codebase of record is project-companion's code, imported into this project (Bright-path-tutors repo) on 2026-11-29; Cloudflare Worker builds should point at Bright-path-tutors. Lovable Cloud fallback tables mirror database/neon-setup.sql (tutor_applications.telegram, bot_requests).
 - App uses zod 4 because better-auth/better-call require it; never force-install with legacy-peer-deps, which builds but leaves Better Auth email validation undefined at runtime.
 - UI text is translated with src/lib/i18n.tsx (`<T>`/`useLang().t`), keyed by the English string in src/lib/i18n-am.ts; no i18n dependency, and missing keys fall back to English so pages never break.
+- Private files live in R2 bucket raey-private-uploads via Worker binding PRIVATE_UPLOADS (public access off); serve them only through access-checked server code, since they include child and payment data.

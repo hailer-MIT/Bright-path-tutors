@@ -6,6 +6,9 @@
   "compatibility_date": "2025-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": ".output/public" },
+  // Private uploads (tutor documents, payment screenshots). Public access stays off;
+  // files are served only through access-checked server code.
+  "r2_buckets": [{ "binding": "PRIVATE_UPLOADS", "bucket_name": "raey-private-uploads" }],
   "observability": { "enabled": true },
   // Keep variables added in the dashboard; secrets always persist.
   "keep_vars": true,
