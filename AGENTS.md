@@ -24,3 +24,4 @@
 - Account email transport lives in a server-only helper with explicit provider selection and fixed documented endpoints; missing credentials or provider rejection never fall back to another sender, preserving security and hosting portability.
 - Keep Better Auth's canonical origin in Worker configuration; alternate website hostnames redirect to that origin, and sender changes wait for provider verification to avoid cross-origin login failures or undeliverable recovery emails.
 - Codebase of record is project-companion's code, imported into this project (Bright-path-tutors repo) on 2026-11-29; Cloudflare Worker builds should point at Bright-path-tutors. Lovable Cloud fallback tables mirror database/neon-setup.sql (tutor_applications.telegram, bot_requests).
+- Cloudflare Builds use npm; `.npmrc` sets legacy-peer-deps because better-call lists zod 4 only as an optional peer while the app uses zod 3.
