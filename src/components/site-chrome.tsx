@@ -1,6 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GraduationCap, LogOut, Menu, ShieldCheck, User } from "lucide-react";
+import { GraduationCap, LogOut, Menu, Moon, ShieldCheck, Sun, User } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -9,6 +9,7 @@ import { getAccountState } from "@/lib/account.functions";
 import { accountClient } from "@/lib/account-client";
 import { T, useLang } from "@/lib/i18n";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useTheme } from "@/lib/theme";
 
 const nav = [
   { to: "/tutors", label: "Find a tutor" },
@@ -47,10 +48,11 @@ function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
-function ProfileMenu({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
+export function ProfileMenu({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
   const client = useQueryClient();
   const router = useRouter();
   const { t } = useLang();
+  const { theme, toggleTheme } = useTheme();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -64,8 +66,9 @@ function ProfileMenu({ name, email, isAdmin }: { name: string; email: string; is
           <p className="truncate text-xs text-muted-foreground">{email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link to="/account"><User className="h-4 w-4" /><T>My account</T></Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/account"><User className="h-4 w-4" /><T>Account details</T></Link></DropdownMenuItem>
         {isAdmin && <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck className="h-4 w-4" /><T>Admin</T></Link></DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => toggleTheme()}>{theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}<T>{theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}</T></DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={async () => {
           await client.cancelQueries(); client.clear();
@@ -105,7 +108,7 @@ export function SiteHeader() {
             <Button asChild><Link to={signedIn ? dashboardTo : "/auth"}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
           </div>
           <LanguageSwitch />
-          <ThemeToggle className="hidden px-2 sm:inline-flex" />
+          {!signedIn && <ThemeToggle className="hidden px-2 sm:inline-flex" />}
           {signedIn && user && <ProfileMenu name={user.name || user.email} email={user.email} isAdmin={isAdmin} />}
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Menu")} aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></Button>
         </div>
@@ -115,7 +118,7 @@ export function SiteHeader() {
           {nav.map((n) => (
             <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="block py-2 text-sm">{t(n.label)}</Link>
           ))}
-          <div className="py-2"><ThemeToggle /></div>
+          {!signedIn && <div className="py-2"><ThemeToggle /></div>}
           <Link to="/apply" onClick={() => setOpen(false)} className="block py-2 text-sm"><T>Teach with us</T></Link>
           <Button asChild className="mt-2 w-full"><Link to={signedIn ? dashboardTo : "/auth"} onClick={() => setOpen(false)}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
         </div>
