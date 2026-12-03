@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { BookOpen, GraduationCap, Send, Shield, Users } from "lucide-react";
 import { Logo } from "@/components/site-chrome";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/demo")({
@@ -42,6 +43,7 @@ function DemoLayout() {
           ))}
         </nav>
         <p className="hidden px-4 pt-8 text-xs opacity-60 md:block"><T>Sample data only. No real accounts or payments.</T></p>
+        <div className="px-2 pb-3"><ThemeToggle className="w-full justify-start" /></div>
       </aside>
       <main className="flex-1 p-4 md:ml-60 md:p-8">
         <Outlet />

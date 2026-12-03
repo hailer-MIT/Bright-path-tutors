@@ -8,6 +8,7 @@ import { BRAND } from "@/lib/demo-data";
 import { getAccountState } from "@/lib/account.functions";
 import { accountClient } from "@/lib/account-client";
 import { T, useLang } from "@/lib/i18n";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const nav = [
   { to: "/tutors", label: "Find a tutor" },
@@ -104,6 +105,7 @@ export function SiteHeader() {
             <Button asChild><Link to={signedIn ? dashboardTo : "/auth"}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
           </div>
           <LanguageSwitch />
+          <ThemeToggle className="hidden px-2 sm:inline-flex" />
           {signedIn && user && <ProfileMenu name={user.name || user.email} email={user.email} isAdmin={isAdmin} />}
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Menu")} aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></Button>
         </div>
@@ -113,6 +115,7 @@ export function SiteHeader() {
           {nav.map((n) => (
             <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="block py-2 text-sm">{t(n.label)}</Link>
           ))}
+          <div className="py-2"><ThemeToggle /></div>
           <Link to="/apply" onClick={() => setOpen(false)} className="block py-2 text-sm"><T>Teach with us</T></Link>
           <Button asChild className="mt-2 w-full"><Link to={signedIn ? dashboardTo : "/auth"} onClick={() => setOpen(false)}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
         </div>
