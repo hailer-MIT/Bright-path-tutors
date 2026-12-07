@@ -54,3 +54,6 @@ create index if not exists idx_bot_requests_open on bot_requests (status, create
 -- Also run database/013-verified-telegram-linking.sql before account-to-chat linking.
 -- Also run database/014-telegram-notification-outbox.sql before linked-account notifications.
 -- Also run database/015-testimonial-moderation.sql before enabling account testimonials.
+-- Also run database/016-tutor-resource-library.sql before enabling tutor course PDFs.
+-- Also run database/017-telegram-webhook-retries.sql before enabling retry-safe Telegram requests.
+

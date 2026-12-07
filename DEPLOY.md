@@ -23,6 +23,7 @@ Owner dashboard access is required for deployment, redirects, provider verificat
 1. neon.com → New project → name `bright-path-tutors`, region **AWS Europe Central (Frankfurt)**.
 2. Left menu → **SQL Editor** → open the file `database/neon-setup.sql` from this project (on GitHub), copy all of it, paste, click **Run**. You should see "success".
 3. Dashboard → **Connect** → copy the connection string (starts with `postgresql://`). Keep it private — you will paste it only into Cloudflare in step A3.
+4. Before deploying the tutor resource and Telegram retry changes, run `database/016-tutor-resource-library.sql` and `database/017-telegram-webhook-retries.sql` once each in the SQL Editor. Do not paste these into the public site or expose the connection string. Confirm the new `bpt_tutor_resources`, `bpt_tutor_resource_events`, and `bpt_telegram_webhook_updates` tables exist. If earlier account/payment/class/Telegram migrations are not applied, complete their ordered migrations first.
 
 ## A. Cloudflare Workers (main)
 1. Put the code on GitHub (Lovable: Project settings → Git → Connect).
@@ -84,3 +85,4 @@ Tutor and payment proofs use private R2 access-checked routes. The class calenda
 7. Complete section C's account database/security setup and redeploy. Test actual confirmation and reset delivery to a real recipient, including Spam, and check delivery status in AgentCourier. A queued response is acceptance, not proof of inbox delivery. Registration must remain closed until domain verification and delivery are confirmed.
 
 Official references: https://agentcourier.cc/pricing and https://api.apimail.cc/openapi.json. The documented send call is `POST /v1/messages/send` with `X-API-Key`, `from`, `to`, `subject` and `body_text`; no provider SDK or DNSHE credentials are needed in the app.
+

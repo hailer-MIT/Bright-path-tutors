@@ -2,6 +2,7 @@
 type R2Bucket = { put(key: string, value: ArrayBuffer, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>; get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string } } | null>; delete?(key: string): Promise<void> };
 
 export const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+export const RESOURCE_MAX_BYTES = 20 * 1024 * 1024;
 export const UPLOAD_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 
 export async function privateBucket(): Promise<R2Bucket | null> {
@@ -36,3 +37,10 @@ export function checkUploadContent(type: string, bytes: Uint8Array) {
   }
   return "Only PDF, JPG or PNG files are accepted.";
 }
+
+export function checkResourcePdf(size: number, bytes: Uint8Array) {
+  if (!size) return "The selected PDF file is empty.";
+  if (size > RESOURCE_MAX_BYTES) return "Course PDFs must be 20 MB or smaller.";
+  return bytes.length >= 5 && new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-" ? null : "The selected PDF file is invalid.";
+}
+

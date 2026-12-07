@@ -89,6 +89,16 @@ export async function recordUpdate(u: {
   return true;
 }
 
+/** Makes the chat available to flows that need temporary state before an update is finished. */
+export async function touchTelegramChat(chatId: number, firstName: string | null, username: string | null) {
+  if (dbKind() === "neon") {
+    await sql("insert into telegram_chats (chat_id, first_name, username, last_seen_at) values ($1,$2,$3,now()) on conflict (chat_id) do update set first_name=excluded.first_name,username=excluded.username,last_seen_at=now()", [chatId, firstName, username]);
+    return;
+  }
+  const { error } = await (await admin()).from("telegram_chats").upsert({ chat_id: chatId, first_name: firstName, username, last_seen_at: new Date().toISOString() });
+  if (error) throw new Error("Telegram chat storage failed.");
+}
+
 export async function setPendingAction(chatId: number, action: string | null) {
   if (dbKind() === "neon") {
     await sql("update telegram_chats set pending_action = $2 where chat_id = $1", [chatId, action]);
@@ -106,12 +116,14 @@ export async function getPendingAction(chatId: number): Promise<string | null> {
   return data?.pending_action ?? null;
 }
 
-export async function insertBotRequest(chatId: number, kind: string, body: string) {
+export async function insertBotRequest(chatId: number, kind: string, body: string, updateId?: number) {
   if (dbKind() === "neon") {
-    await sql("insert into bot_requests (chat_id, kind, body) values ($1,$2,$3)", [chatId, kind, body]);
+    if (updateId == null) await sql("insert into bot_requests (chat_id, kind, body) values ($1,$2,$3)", [chatId, kind, body]);
+    else await sql("insert into bot_requests (chat_id, kind, body, telegram_update_id) values ($1,$2,$3,$4) on conflict (telegram_update_id) where telegram_update_id is not null do nothing", [chatId, kind, body, updateId]);
     return;
   }
-  await (await admin()).from("bot_requests").insert({ chat_id: chatId, kind, body });
+  const { error } = await (await admin()).from("bot_requests").insert({ chat_id: chatId, kind, body, ...(updateId == null ? {} : { telegram_update_id: updateId }) });
+  if (error && error.code !== "23505") throw new Error(error.message);
 }
 
 export type TelegramAccount = { userId: string; name: string; roles: string[]; language: "en" | "am" };
@@ -146,6 +158,26 @@ export async function revokeTelegramAccountLink(userId: string): Promise<boolean
   const { rows } = await telegramAccountSql("select public.revoke_telegram_account_link($1) as revoked", [userId]);
   return rows[0]?.["revoked"] === true;
 }
+export async function setTelegramLanguage(chatId: number, language: "en" | "am"): Promise<boolean> {
+  const { rows } = await telegramAccountSql(
+    `update public.bpt_profiles p set preferences=coalesce(p.preferences,'{}'::jsonb)||jsonb_build_object('language',$2)
+     where p.user_id=(select l.user_id from public.bpt_telegram_account_links l where l.chat_id=$1 and l.revoked_at is null limit 1) returning p.user_id`,
+    [chatId, language],
+  );
+  return rows.length > 0;
+}
+export async function getTelegramPaymentStatus(chatId: number) {
+  const { rows } = await telegramAccountSql(
+    `select p.reference,p.status,p.plan_snapshot->>'name' as plan,p.created_at
+     from public.bpt_telegram_account_links l join public.bpt_payment_requests p on l.revoked_at is null and l.chat_id=$1
+     where p.payer_id=l.user_id or p.student_id=l.user_id
+       or exists(select 1 from public.bpt_family_relationships f where f.parent_id=l.user_id and f.student_id=p.student_id and f.status='accepted')
+       or exists(select 1 from public.bpt_managed_children mc where mc.parent_id=l.user_id and mc.id=p.managed_child_id)
+     order by p.created_at desc limit 5`,
+    [chatId],
+  );
+  return rows.map((r) => ({ reference: String(r["reference"]), status: String(r["status"]), plan: String(r["plan"] ?? "Plan"), createdAt: String(r["created_at"]) }));
+}
 export async function enqueueTelegramNotification(input: { userId: string; event: string; english: string; amharic: string; dedupeKey: string }) {
   const result = await telegramAccountSql(
     "insert into public.bpt_telegram_notification_outbox(user_id,event_type,message_en,message_am,dedupe_key) values($1,$2,$3,$4,$5) on conflict(user_id,dedupe_key) do nothing returning id",
@@ -162,7 +194,7 @@ export async function claimTelegramNotifications(userId: string) {
   const result = await telegramAccountSql(
     `with due as (select id from public.bpt_telegram_notification_outbox where user_id=$1 and delivered_at is null and attempts<5 and next_attempt_at<=now() and (locked_until is null or locked_until<now()) order by created_at limit 10 for update skip locked),
      claimed as (update public.bpt_telegram_notification_outbox o set attempts=o.attempts+1,locked_until=now()+interval '2 minutes' from due where o.id=due.id returning o.id,o.event_type,o.message_en,o.message_am)
-     select c.*,case when p.preferences->>'language'='am' then 'am' else 'en' end as language from claimed c cross join public.bpt_profiles p where p.user_id=$1`,
+     select c.*,case when p.preferences->>'language'='am' then 'am' else 'en' end as language from claimed c left join public.bpt_profiles p on p.user_id=$1`,
     [userId],
   );
   return result.rows.map((r) => ({ id: String(r["id"]), event: String(r["event_type"]), message: String(r[r["language"] === "am" ? "message_am" : "message_en"]) }));
@@ -173,6 +205,25 @@ export async function finishTelegramNotification(id: string, delivered: boolean)
     return;
   }
   await telegramAccountSql("update public.bpt_telegram_notification_outbox set next_attempt_at=now()+make_interval(mins=>least(60,power(2,attempts)::integer)),locked_until=null,last_error='delivery failed' where id=$1 and delivered_at is null", [id]);
+}
+
+/** Claims a webhook update for processing. The lock is released immediately on failure. */
+export async function claimTelegramWebhookUpdate(updateId: number): Promise<boolean> {
+  const { rows } = await telegramAccountSql(
+    `insert into public.bpt_telegram_webhook_updates(update_id,attempts,locked_until) values($1,1,now()+interval '90 seconds')
+     on conflict(update_id) do update set attempts=public.bpt_telegram_webhook_updates.attempts+1,locked_until=now()+interval '90 seconds'
+       where public.bpt_telegram_webhook_updates.processed_at is null and (public.bpt_telegram_webhook_updates.locked_until is null or public.bpt_telegram_webhook_updates.locked_until<now())
+     returning update_id`, [updateId],
+  );
+  return rows.length > 0;
+}
+export async function finishTelegramWebhookUpdate(updateId: number, succeeded: boolean) {
+  await telegramAccountSql(
+    succeeded
+      ? "update public.bpt_telegram_webhook_updates set processed_at=now(),locked_until=null where update_id=$1"
+      : "update public.bpt_telegram_webhook_updates set locked_until=null where update_id=$1 and processed_at is null",
+    [updateId],
+  );
 }
 
 /** Health probe: true when the database answers. Never returns details. */
@@ -191,3 +242,4 @@ export async function pingDb(): Promise<boolean> {
     return false;
   }
 }
+

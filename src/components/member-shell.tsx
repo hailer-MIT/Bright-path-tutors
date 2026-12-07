@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, MessageCircle, Settings2, Star, UserRound, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, MessageCircle, Settings2, Star, UserRound, Users, FolderOpen } from "lucide-react";
 import { useLocation } from "@tanstack/react-router";
 import { Logo, LanguageSwitch, ProfileMenu } from "@/components/site-chrome";
 import { T, useLang } from "@/lib/i18n";
@@ -13,6 +13,7 @@ const parentNav: NavItem[] = [
   { href: "/account?section=family", label: "Family and children", icon: Users },
   { href: "/account?section=telegram", label: "Telegram link", icon: MessageCircle },
   { href: "/account?section=classes", label: "Classes and progress", icon: BookOpen },
+  { href: "/account?section=resources", label: "Course resources", icon: FolderOpen },
   { href: "/account?section=testimonials", label: "Testimonials", icon: Star },
   { href: "/account?section=payments", label: "Payments and plans", icon: CreditCard },
 ];
@@ -20,6 +21,7 @@ const parentNav: NavItem[] = [
 const studentNav: NavItem[] = [
   { href: "/student?section=overview", label: "Overview", icon: LayoutDashboard },
   { href: "/student?section=classes", label: "My classes and progress", icon: BookOpen },
+  { href: "/student?section=resources", label: "Course resources", icon: FolderOpen },
   { href: "/account?section=profile", label: "Account details", icon: UserRound },
   { href: "/account?section=testimonials", label: "Testimonials", icon: Star },
   { href: "/account?section=payments", label: "Payments and plans", icon: CreditCard },
@@ -29,6 +31,7 @@ const studentNav: NavItem[] = [
 const tutorNav: NavItem[] = [
   { href: "/tutor?section=overview", label: "Overview", icon: LayoutDashboard },
   { href: "/tutor?section=classes", label: "My classes", icon: CalendarDays },
+  { href: "/tutor?section=resources", label: "Course resources", icon: FolderOpen },
   { href: "/account?section=profile", label: "Account details", icon: UserRound },
   { href: "/account?section=telegram", label: "Telegram link", icon: MessageCircle },
 ];
@@ -42,6 +45,7 @@ const adminNav: NavItem[] = [
   { href: "/admin?section=payments", label: "Payment review", icon: CreditCard },
   { href: "/admin?section=requests", label: "Telegram requests", icon: MessageCircle },
   { href: "/admin?section=testimonials", label: "Testimonial moderation", icon: Star },
+  { href: "/admin?section=resources", label: "Course resources", icon: FolderOpen },
   { href: "/account?section=profile", label: "Account details", icon: UserRound },
 ];
 
@@ -98,3 +102,4 @@ export function MemberShell({ account, children }: { account: MemberAccount; chi
     </div>
   );
 }
+
