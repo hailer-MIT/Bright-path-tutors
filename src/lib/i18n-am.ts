@@ -443,6 +443,7 @@ export const am: Record<string, string> = {
   "Payments & disputes": "ክፍያዎችና ክርክሮች",
   "Date": "ቀን",
   "Parent": "ወላጅ",
+  "Admin": "አስተዳዳሪ",
   "Tutor": "መምህር",
   "Method": "ዘዴ",
   "Status": "ሁኔታ",
