@@ -50,18 +50,17 @@ const adminNav: NavItem[] = [
   { href: "/account?section=profile", label: "Account details", icon: UserRound },
 ];
 
-function navFor(roles: string[]) {
-  const items = [
-    ...(roles.includes("parent") ? parentNav : []),
-    ...(roles.includes("student") ? studentNav : []),
-    ...(roles.includes("tutor") ? tutorNav : []),
-    ...(roles.includes("admin") ? adminNav : []),
+function navGroupsFor(roles: string[]) {
+  return [
+    ...(roles.includes("parent") ? [{ label: "Parent", items: parentNav }] : []),
+    ...(roles.includes("student") ? [{ label: "Student", items: studentNav }] : []),
+    ...(roles.includes("tutor") ? [{ label: "Tutor", items: tutorNav }] : []),
+    ...(roles.includes("admin") ? [{ label: "Admin", items: adminNav }] : []),
   ];
-  return [...new Map(items.map((item) => [item.href, item])).values()];
 }
 
 export function MemberShell({ account, children }: { account: MemberAccount; children: React.ReactNode }) {
-  const items = navFor(account.roles);
+  const groups = navGroupsFor(account.roles);
   const location = useLocation();
   const { t } = useLang();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,15 +74,18 @@ export function MemberShell({ account, children }: { account: MemberAccount; chi
           <div className="flex items-center gap-2 md:hidden"><LanguageSwitch /><button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-md hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t(mobileOpen ? "Close navigation" : "Open navigation")} aria-expanded={mobileOpen} onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button></div>
         </div>
         <nav aria-label={t("Dashboard navigation")} className={`${mobileOpen ? "flex" : "hidden"} max-h-[70vh] flex-col gap-1 overflow-y-auto px-2 pb-3 md:flex md:flex-1 md:pb-4`}>
-          {items.map((item) => {
-            const [targetPath, targetQuery = ""] = item.href.split("?");
-            const targetSection = new URLSearchParams(targetQuery).get("section") ?? "overview";
-            const active = location.pathname === targetPath && currentSection === targetSection;
-            return <a key={item.href} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent ${active ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary" : ""}`}>
-              <item.icon className="h-4 w-4" /> {t(item.label)}
-            </a>;
-          })}
+          {groups.map((group) => <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">{t(group.label)}</p>
+            {group.items.map((item) => {
+              const [targetPath, targetQuery = ""] = item.href.split("?");
+              const targetSection = new URLSearchParams(targetQuery).get("section") ?? "overview";
+              const active = location.pathname === targetPath && currentSection === targetSection;
+              return <a key={`${group.label}-${item.href}`} href={item.href} onClick={() => setMobileOpen(false)} aria-current={active ? "page" : undefined}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent ${active ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary" : ""}`}>
+                <item.icon className="h-4 w-4" /> {t(item.label)}
+              </a>;
+            })}
+          </div>)}
         </nav>
         <div className="hidden border-t border-sidebar-border p-3 md:block"><LanguageSwitch /></div>
       </aside>
