@@ -99,6 +99,27 @@
       "when": 1796252400000,
       "tag": "0013_testimonial_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796256000000,
+      "tag": "0014_tutor_resource_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796259600000,
+      "tag": "0015_telegram_webhook_retries",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796263200000,
+      "tag": "0016_tutor_resource_access",
+      "breakpoints": true
     }
   ]
 }

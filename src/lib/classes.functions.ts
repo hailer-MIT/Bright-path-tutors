@@ -20,7 +20,7 @@ export const getMyClasses = createServerFn({ method: "GET" }).handler(async () =
   const account = await requireAccount(getRequest().headers);
   setResponseHeader("Cache-Control", "private, no-store");
   const result = await accountSql(
-    `select c.id,c.subject,c.starts_at,c.duration_minutes,c.meeting_provider,c.meeting_url,c.status,c.tutor_user_id,
+    `select c.id,c.subject,c.starts_at,c.duration_minutes,c.meeting_provider,c.meeting_url,c.status,c.tutor_user_id,c.student_user_id,c.managed_child_id,
       t.name as tutor_name,coalesce(s.name,ch.name) as learner_name,
       a.status as attendance_status,a.note as attendance_note,p.content as progress_note
      from public.bpt_classes c
@@ -38,7 +38,7 @@ export const getMyClasses = createServerFn({ method: "GET" }).handler(async () =
     [account.user.id, account.roles.includes("admin")],
   );
   return result.rows.map((r) => ({
-    id: String(r["id"]), subject: String(r["subject"]), startsAt: String(r["starts_at"]),
+    id: String(r["id"]), learnerId: String(r["student_user_id"] ?? r["managed_child_id"] ?? r["id"]), subject: String(r["subject"]), startsAt: String(r["starts_at"]),
     durationMinutes: Number(r["duration_minutes"]), provider: String(r["meeting_provider"]),
     meetingUrl: String(r["meeting_url"]), status: String(r["status"]),
     tutor: String(r["tutor_name"]), learner: String(r["learner_name"] ?? "Student"),
