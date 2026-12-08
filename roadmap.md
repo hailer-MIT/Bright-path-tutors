@@ -8,7 +8,7 @@
 - [ ] Owner: check AgentCourier logs/suppression for hailomasegede@gmail.com (others receive mail, so the sender works).
 - [x] Add parent/student signup, self-declared 13+ age gate, and private parent, student and tutor account routes; main navigation opens role-specific dashboards for verified users and keeps `/demo` as a sample tour.
 - [x] Parent-managed under-13 child records with recorded guardian/age self-attestation; no independent child login.
-- [ ] Rename Telegram bot to a Raey handle in BotFather (code still links @BrightPathTutors_Bot).
+- [x] Confirm the account-link bot handle as @BrightPathTutors_bot; website contact links and Worker configuration use this handle. Production token/webhook cutover remains owner-configured.
 - [x] Phase 1 look & feel: Raey Tutors rebrand, profile menu top-right, EN/አማ switch, Amharic for header, footer and public marketing pages.
 - [x] Phase 1b code coverage: Amharic added for sign-in/reset, account, apply, tutors, admin and demo screens on 2 Dec 2026. Native-speaker review remains pending.
 - [x] Private R2 bucket raey-private-uploads created by owner; Worker binding PRIVATE_UPLOADS and tutor-document upload code added. Deployed upload/download acceptance remains unverified.

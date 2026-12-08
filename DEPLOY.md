@@ -3,7 +3,7 @@
 Main host: **Cloudflare Workers Free** ($0). Backup: **Render Free + keep-alive ping**.
 Without database settings the site runs in **static demo mode**: all pages and dashboards show sample data, and the bot answers with its menu.
 
-The Telegram integration is configured for **@raeytutors_bot**. Its token remains a Cloudflare Secret; never put it in source, GitHub, or chat. A bot can only send updates to one webhook at a time.
+The Telegram integration is configured for **@BrightPathTutors_bot**. Its token remains a Cloudflare Secret; never put it in source, GitHub, or chat. A bot can only send updates to one webhook at a time.
 
 ## Purchased domain cutover (2026-11-30)
 
@@ -15,7 +15,7 @@ The owner connected `raeytutors.com` to the existing Worker; the public health e
 4. **Sender cutover done (2026-12-02):** AgentCourier verified `raeytutors.com`; `AUTH_EMAIL_FROM` is now `accounts@raeytutors.com` in `wrangler.jsonc`. The `AGENTCOURIER_API_KEY` Secret was replaced with the new account's send key. Never place credentials in vars, source or chat.
 5. **Account tables:** in the deployed database's Neon SQL Editor, list public `bpt_%` tables. Expect all nine from `database/004-accounts.sql`, including both family tables. If missing, first back up the branch, then apply that additive file. Do not rerun the entire bot setup just to enable accounts.
 6. **Account checks:** create an owner account on the root domain, confirm the email, sign in, test reset and sign-out. Administrator assignment requires a verified owner-specific row in `bpt_roles`; there is no first-signup administrator bootstrap. Confirm ordinary accounts cannot open `/admin`. Check deployed password-hashing CPU/errors; upgrade Workers rather than weakening hashes before the real-family launch.
-7. **Telegram bot switch:** in Cloudflare Worker → Settings → Variables and Secrets, replace the `TELEGRAM_BOT_TOKEN` Secret with the token for `@raeytutors_bot`; do not share the token in chat or commit it. The non-secret `TELEGRAM_BOT_USERNAME` is set in `wrangler.jsonc`. Register `https://raeytutors.com/api/public/telegram/webhook` using the exact `TELEGRAM_WEBHOOK_SECRET` already configured on the Worker and `drop_pending_updates=false`. Do not run the old `set-telegram-webhook.mjs`, which derives a different secret. Check `getWebhookInfo`, then send `/start` in a private chat. Linking a Telegram account still requires a verified website account and does not grant admin access.
+7. **Telegram bot switch:** in Cloudflare Worker → Settings → Variables and Secrets, set the `TELEGRAM_BOT_TOKEN` Secret to the token for `@BrightPathTutors_bot`; do not share the token in chat or commit it. The non-secret `TELEGRAM_BOT_USERNAME` is set to `BrightPathTutors_bot` in `wrangler.jsonc`. Register `https://raeytutors.com/api/public/telegram/webhook` using the exact `TELEGRAM_WEBHOOK_SECRET` configured on the Worker and `drop_pending_updates=false`. Do not run the old `set-telegram-webhook.mjs`, which derives a different secret. Check `getWebhookInfo`, then send `/start` in a private chat. Linking a Telegram account still requires a verified website account and does not grant admin access.
 
 Owner dashboard access is required for deployment, redirects, provider verification, database changes and entering the manual webhook secret. Website branding remains unchanged.
 
