@@ -32,6 +32,7 @@ bun run verify                         # typecheck + tests + Workers build (the 
 
 - `.env` is **gitignored**. Only `.env.example` is committed. Production secrets live in Cloudflare Worker → Settings → Variables and Secrets (`wrangler secret put NAME`).
 - Before the contact form and admin alerts work, run `database/019-support-and-notification-outbox.sql` once in the Neon SQL Editor (or the migration runner, once Phase 5 adds it). It creates `bpt_support_tickets`, `bpt_support_messages`, `bpt_notification_deliveries` and the two delivery functions. Until it runs, `/contact` shows an error instead of pretending to send.
+- Before the public booking flow works, run `database/020-lesson-requests.sql` (`bpt_lesson_requests`, `bpt_lesson_request_events`). The `/tutors` request sheet and `/admin?section=lesson-requests` both fail closed with a clear message until it exists.
 - Set `ADMIN_NOTIFY_EMAILS` (comma separated) so support alerts reach the admin team; without it alerts go to `AUTH_EMAIL_FROM`. `TELEGRAM_ADMIN_CHAT_IDS` adds Telegram copies. `AUTH_EMAIL_INBOUND_SECRET` enables signed email replies to `POST /api/public/email/inbound`.
 - Build presets are set by `scripts/build.mjs`, so `npm run build:node`, `npm run build:workers` and `npm run build:vercel` work on Windows cmd/PowerShell and on Linux CI alike.
 - `AUTH_SCHEMA_VALIDATION=off` exists for tests only. It disables Better Auth's startup schema check so unit tests never touch the network; leave it unset everywhere else.

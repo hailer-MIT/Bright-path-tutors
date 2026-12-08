@@ -20,18 +20,8 @@ const submitSchema = z.object({
 const idSchema = z.object({ id: z.string().uuid() });
 
 /** Bots get a generic refusal; humans never see a fake success. */
-const THROTTLE_MESSAGE = "Too many messages from this connection. Please try again in an hour, or message us on Telegram.";
-
 function reference(): string {
   return `RT-${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
-}
-
-/** Salted hash: enough to throttle abuse, useless for identifying a visitor. */
-async function hashIp(ip: string): Promise<string> {
-  const salt = process.env["CONTACT_IP_SALT"] ?? process.env["BETTER_AUTH_SECRET"] ?? "raey-tutors-support";
-  const data = new TextEncoder().encode(`${salt}:${ip}`);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export const submitSupportMessage = createServerFn({ method: "POST" })
@@ -39,19 +29,13 @@ export const submitSupportMessage = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: true; reference: string }> => {
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { accountSql } = await import("./account-db.server");
+    const { clientIp, hashIp, recentSubmissions, THROTTLE_LIMIT, THROTTLE_MESSAGE } = await import("./request-guard.server");
     setResponseHeader("Cache-Control", "private, no-store");
 
-    const headers = getRequest().headers;
-    const ip = (headers.get("cf-connecting-ip") ?? headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim() ?? "";
+    const ip = clientIp(getRequest().headers);
     const ipHash = ip ? await hashIp(ip) : null;
 
-    if (ipHash) {
-      const recent = await accountSql(
-        "select count(*)::int as n from public.bpt_support_tickets where ip_hash=$1 and created_at > now() - interval '1 hour'",
-        [ipHash],
-      );
-      if (Number(recent.rows[0]?.["n"] ?? 0) >= 5) throw new Error(THROTTLE_MESSAGE);
-    }
+    if (ipHash && (await recentSubmissions("bpt_support_tickets", ipHash)) >= THROTTLE_LIMIT) throw new Error(THROTTLE_MESSAGE);
 
     const ref = reference();
     // One statement: the ticket and its first message cannot diverge.

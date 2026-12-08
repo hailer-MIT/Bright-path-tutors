@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BadgeCheck, Star } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { BookingSheet } from "@/components/booking-sheet";
 import { Button } from "@/components/ui/button";
 import { PageIntro, PublicPage } from "@/components/site-chrome";
 import { disciplines, tutors } from "@/lib/demo-data";
@@ -31,7 +31,9 @@ function Tutors() {
   const { t: tr } = useLang();
   const [subject, setSubject] = useState<string>("All");
   const [band, setBand] = useState<string>("All");
+  const [bookingFor, setBookingFor] = useState<string | null>(null);
   const list = tutors.filter((t) => (subject === "All" || t.disciplines.includes(subject)) && (band === "All" || t.gradeBand === band));
+  const target = tutors.find((t) => t.id === bookingFor) ?? null;
   return (
     <PublicPage>
       <PageIntro eyebrow={tr("Tutors")} title={tr("Find the right tutor")} text={tr("Every tutor here passed our checklist: degree, experience, references and a background check.")} />
@@ -56,13 +58,18 @@ function Tutors() {
               <p className="mt-3 flex-1 text-sm text-muted-foreground">{tr(t.bio)}</p>
               <div className="mt-4 flex items-center justify-between">
                 <p className="flex items-center gap-1 text-sm"><Star className="h-4 w-4 fill-accent text-accent" />{t.rating} · {t.priceEtb} {tr("ETB/hr")}</p>
-                <Button size="sm" onClick={() => toast.success(tr("Demo: booking request sent to {name}").replace("{name}", t.name), { description: tr("In v1 the parent picks a slot and pays with Telebirr.") })}><T>Book</T></Button>
+                <Button size="sm" onClick={() => setBookingFor(t.id)}><T>Book</T></Button>
               </div>
             </div>
           ))}
           {list.length === 0 && <p className="text-muted-foreground"><T>No tutors match these filters yet.</T></p>}
         </div>
       </section>
+      <BookingSheet
+        open={bookingFor !== null}
+        onOpenChange={(open) => { if (!open) setBookingFor(null); }}
+        tutor={target ? { slug: target.id, name: target.name, subjects: [...target.disciplines], gradeBand: target.gradeBand } : null}
+      />
     </PublicPage>
   );
 }

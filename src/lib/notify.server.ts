@@ -5,7 +5,7 @@ import { accountSql } from "./account-db.server";
 import { tg } from "./telegram.server";
 
 export type NotificationChannel = "email" | "telegram";
-export type NotificationTemplate = "support_ticket_admin" | "support_reply_visitor";
+export type NotificationTemplate = "support_ticket_admin" | "support_reply_visitor" | "booking_request_admin" | "booking_received_visitor";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -54,6 +54,60 @@ export function renderNotification(template: string, payload: Record<string, unk
         "ሰላም፣",
         "",
         "የዚህ ኢሜይል ምላሽ መስጠት ይችላሉ፣ ወይም በቴሌግራም ያግኙን፦ https://t.me/BrightPathTutors_bot",
+        `ማጣቀሻ፦ ${reference}`,
+        "",
+        "Raey Tutors · raeytutors.com",
+      ].join("\n");
+      return { subject, text };
+    }
+    case "booking_request_admin": {
+      const reference = str(payload["reference"], 40) || "LR-UNKNOWN";
+      const subject = `[${reference}] New lesson request: ${str(payload["subject"], 80) || "lesson"}`;
+      const text = [
+        "A new lesson request arrived from the website.",
+        "",
+        `Reference: ${reference}`,
+        `Tutor requested: ${str(payload["tutorName"], 120) || "any available tutor"}`,
+        `Subject: ${str(payload["subject"], 80)}${str(payload["level"], 80) ? ` (${str(payload["level"], 80)})` : ""}`,
+        `Preferred days: ${str(payload["days"], 120) || "flexible"}`,
+        `Preferred time: ${str(payload["timeBand"], 20) || "flexible"} · ${str(payload["timezone"], 64) || "Africa/Addis_Ababa"}`,
+        "",
+        `Parent/guardian: ${str(payload["requesterName"], 120)}`,
+        `Student: ${str(payload["studentName"], 120) || "not named"}${str(payload["ageBand"], 20) ? ` (${str(payload["ageBand"], 20)})` : ""}`,
+        `Email: ${str(payload["email"], 254)}`,
+        `Phone: ${str(payload["phone"], 40) || "not given"}`,
+        `Language: ${str(payload["locale"], 2) || "en"}`,
+        "",
+        str(payload["notes"], 2000) || "(no extra notes)",
+        "",
+        "Triage it here: https://raeytutors.com/admin?section=lesson-requests",
+        "Private: contains a child's details. Do not forward outside the admin team.",
+      ].join("\n");
+      return { subject, text };
+    }
+    case "booking_received_visitor": {
+      const reference = str(payload["reference"], 40) || "LR-UNKNOWN";
+      const amharic = str(payload["locale"], 2) === "am";
+      const subject = amharic ? `የትምህርት ጥያቄዎ ደርሶናል — ${reference}` : `We received your lesson request — ${reference}`;
+      const summary = [
+        `${str(payload["subject"], 80)}${str(payload["level"], 80) ? ` (${str(payload["level"], 80)})` : ""}`,
+        `${str(payload["tutorName"], 120) || "Any available tutor"}`,
+        `${str(payload["days"], 120) || "flexible"} · ${str(payload["timeBand"], 20) || "flexible"}`,
+      ].join(" · ");
+      const text = [
+        `Hello ${str(payload["requesterName"], 120) || "there"},`,
+        "",
+        "Thank you — your lesson request reached our team. We reply within one working day to confirm the tutor, the timetable and the payment options.",
+        "",
+        `Request: ${summary}`,
+        `Reference: ${reference}`,
+        "",
+        "If anything changes, reply to this email or message us on Telegram: https://t.me/BrightPathTutors_bot",
+        "",
+        "---",
+        "ሰላም፣",
+        "",
+        "የትምህርት ጥያቄዎ ቡድናችንን ደርሷል። በአንድ የስራ ቀን ውስጥ መምህሩን፣ የጊዜ ሰሌዳውን እና የክፍያ አማራጮችን ለማረጋገጥ እንመልሳለን።",
         `ማጣቀሻ፦ ${reference}`,
         "",
         "Raey Tutors · raeytutors.com",

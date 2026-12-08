@@ -8,7 +8,7 @@ Supersedes: `handoff/IMPLEMENTATION-PLAN.md`, `roadmap.md` (planning content onl
 
 - [x] **Phase 0 — local toolchain + safe config** (done 2026-12-08: Node 26.14.0 + Bun 1.4.5 installed, `bun install --frozen-lockfile`, `typecheck`/`verify` scripts added, 38 pre-existing type errors fixed, 9 duplicate Amharic i18n keys resolved, `.env` untracked with `.env.example` added, dead Supabase middleware removed, Workers + Node builds green, all pages smoke-tested)
 - [ ] Phase 1 — real contact + `support@` + notifications — **code complete, awaiting migration `019` on Neon + `DATABASE_URL` for end-to-end proof**: `database/019-support-and-notification-outbox.sql`, `src/lib/{notify,support.functions,support-email.server}.ts`, real `/contact` form with reference numbers, admin support inbox at `/admin?section=support`, signed inbound-reply endpoint, 11 new unit tests
-- [ ] Phase 2 — real booking flow
+- [ ] Phase 2 — real booking flow — **code complete, awaiting migration `020` on Neon + `DATABASE_URL` for end-to-end proof**: `database/020-lesson-requests.sql`, three-step request sheet on `/tutors` (subject/level → days+time → contact), `LR-` references, 15-minute duplicate suppression, admin queue at `/admin?section=lesson-requests` with status transitions + audit events, bilingual admin and visitor notifications, 10 new unit tests
 - [ ] Phase 3 — tutor showcase + publishing workflow
 - [ ] Phase 4 — Telegram completion (4 slices)
 - [ ] Phase 5 — deployment hardening
