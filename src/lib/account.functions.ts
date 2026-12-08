@@ -91,9 +91,16 @@ export const inviteStudent = createServerFn({ method: "POST" })
     const account = await requireAccount(getRequest().headers);
     if (!account.roles.includes("parent")) throw new Error("Parent access required.");
     if (account.user.email.toLowerCase() === data.email.toLowerCase()) throw new Error("Choose another account.");
-    const result = await accountSql("insert into public.bpt_family_invitations(parent_id,student_email) select $1,lower($2) where (select count(*) from public.bpt_family_invitations where parent_id=$1 and created_at>now()-interval '1 day')<10 on conflict(parent_id,student_email) do nothing returning id", [account.user.id, data.email]);
-    if (!result.rows.length) throw new Error("This invitation already exists or the daily invitation limit was reached.");
-    return { ok: true };
+    const result = await accountSql("insert into public.bpt_family_invitations(parent_id,student_email) select $1,lower($2) where (select count(*) from public.bpt_family_invitations where parent_id=$1 and created_at>now()-interval '1 day')<10 on conflict(parent_id,student_email) do update set expires_at=now()+interval '7 days' where public.bpt_family_invitations.status='pending' returning id", [account.user.id, data.email]);
+    if (!result.rows.length) throw new Error("This invitation cannot be sent again or the daily invitation limit was reached.");
+    try {
+      const { sendFamilyInvitationEmail } = await import("./account-email.server");
+      await sendFamilyInvitationEmail(data.email, account.user.name);
+    } catch (error) {
+      console.error("Family invitation email delivery failed.", error instanceof Error ? error.message : "Unknown provider error");
+      throw new Error("The invitation was saved, but its email could not be sent. Check the email provider configuration and try again.");
+    }
+    return { ok: true, emailSent: true };
   });
 export const respondToFamilyInvite = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(d))

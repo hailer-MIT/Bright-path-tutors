@@ -30,9 +30,11 @@ import { Route as DemoParentRouteImport } from './routes/demo.parent'
 import { Route as DemoStudentRouteImport } from './routes/demo.student'
 import { Route as DemoTeacherRouteImport } from './routes/demo.teacher'
 import { Route as DemoTelegramRouteImport } from './routes/demo.telegram'
-import { Route as ApiAdminDocumentRouteImport } from './routes/api/admin/document'
 import { Route as ApiAccountPaymentProofRouteImport } from './routes/api/account/payment-proof'
+import { Route as ApiAccountTutorResourceRouteImport } from './routes/api/account/tutor-resource'
+import { Route as ApiAdminDocumentRouteImport } from './routes/api/admin/document'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
+import { Route as ApiAccountTutorResourceIdRouteImport } from './routes/api/account/tutor-resource.$id'
 import { Route as ApiPublicAuthSplatRouteImport } from './routes/api/public/auth/$'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
@@ -140,14 +142,19 @@ const DemoTelegramRoute = DemoTelegramRouteImport.update({
   path: '/telegram',
   getParentRoute: () => DemoRoute,
 } as any)
-const ApiAdminDocumentRoute = ApiAdminDocumentRouteImport.update({
-  id: '/api/admin/document',
-  path: '/api/admin/document',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAccountPaymentProofRoute = ApiAccountPaymentProofRouteImport.update({
   id: '/api/account/payment-proof',
   path: '/api/account/payment-proof',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAccountTutorResourceRoute = ApiAccountTutorResourceRouteImport.update({
+  id: '/api/account/tutor-resource',
+  path: '/api/account/tutor-resource',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminDocumentRoute = ApiAdminDocumentRouteImport.update({
+  id: '/api/admin/document',
+  path: '/api/admin/document',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
@@ -155,6 +162,12 @@ const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   path: '/api/public/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountTutorResourceIdRoute =
+  ApiAccountTutorResourceIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiAccountTutorResourceRoute,
+  } as any)
 const ApiPublicAuthSplatRoute = ApiPublicAuthSplatRouteImport.update({
   id: '/api/public/auth/$',
   path: '/api/public/auth/$',
@@ -188,9 +201,11 @@ export interface FileRoutesByFullPath {
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
   '/demo/': typeof DemoIndexRoute
-  '/api/admin/document': typeof ApiAdminDocumentRoute
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
+  '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
+  '/api/admin/document': typeof ApiAdminDocumentRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -214,9 +229,11 @@ export interface FileRoutesByTo {
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
   '/demo': typeof DemoIndexRoute
-  '/api/admin/document': typeof ApiAdminDocumentRoute
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
+  '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
+  '/api/admin/document': typeof ApiAdminDocumentRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -243,9 +260,11 @@ export interface FileRoutesById {
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
   '/demo/': typeof DemoIndexRoute
-  '/api/admin/document': typeof ApiAdminDocumentRoute
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
+  '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
+  '/api/admin/document': typeof ApiAdminDocumentRoute
   '/api/public/health': typeof ApiPublicHealthRoute
+  '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
@@ -272,9 +291,11 @@ export interface FileRouteTypes {
     | '/demo/teacher'
     | '/demo/telegram'
     | '/demo/'
-    | '/api/admin/document'
     | '/api/account/payment-proof'
+    | '/api/account/tutor-resource'
+    | '/api/admin/document'
     | '/api/public/health'
+    | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -298,9 +319,11 @@ export interface FileRouteTypes {
     | '/demo/teacher'
     | '/demo/telegram'
     | '/demo'
-    | '/api/admin/document'
     | '/api/account/payment-proof'
+    | '/api/account/tutor-resource'
+    | '/api/admin/document'
     | '/api/public/health'
+    | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
     | '/api/public/telegram/webhook'
   id:
@@ -326,9 +349,11 @@ export interface FileRouteTypes {
     | '/demo/teacher'
     | '/demo/telegram'
     | '/demo/'
-    | '/api/admin/document'
     | '/api/account/payment-proof'
+    | '/api/account/tutor-resource'
+    | '/api/admin/document'
     | '/api/public/health'
+    | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
@@ -345,6 +370,8 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TutorsRoute: typeof TutorsRoute
+  ApiAccountPaymentProofRoute: typeof ApiAccountPaymentProofRoute
+  ApiAccountTutorResourceRoute: typeof ApiAccountTutorResourceRouteWithChildren
   ApiAdminDocumentRoute: typeof ApiAdminDocumentRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicAuthSplatRoute: typeof ApiPublicAuthSplatRoute
@@ -500,18 +527,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoTelegramRouteImport
       parentRoute: typeof DemoRoute
     }
-    '/api/admin/document': {
-      id: '/api/admin/document'
-      path: '/api/admin/document'
-      fullPath: '/api/admin/document'
-      preLoaderRoute: typeof ApiAdminDocumentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/account/payment-proof': {
       id: '/api/account/payment-proof'
       path: '/api/account/payment-proof'
       fullPath: '/api/account/payment-proof'
       preLoaderRoute: typeof ApiAccountPaymentProofRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/account/tutor-resource': {
+      id: '/api/account/tutor-resource'
+      path: '/api/account/tutor-resource'
+      fullPath: '/api/account/tutor-resource'
+      preLoaderRoute: typeof ApiAccountTutorResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/document': {
+      id: '/api/admin/document'
+      path: '/api/admin/document'
+      fullPath: '/api/admin/document'
+      preLoaderRoute: typeof ApiAdminDocumentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/health': {
@@ -520,6 +554,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/health'
       preLoaderRoute: typeof ApiPublicHealthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/account/tutor-resource/$id': {
+      id: '/api/account/tutor-resource/$id'
+      path: '/$id'
+      fullPath: '/api/account/tutor-resource/$id'
+      preLoaderRoute: typeof ApiAccountTutorResourceIdRouteImport
+      parentRoute: typeof ApiAccountTutorResourceRoute
     }
     '/api/public/auth/$': {
       id: '/api/public/auth/$'
@@ -575,6 +616,20 @@ const DemoRouteChildren: DemoRouteChildren = {
 
 const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
+interface ApiAccountTutorResourceRouteChildren {
+  ApiAccountTutorResourceIdRoute: typeof ApiAccountTutorResourceIdRoute
+}
+
+const ApiAccountTutorResourceRouteChildren: ApiAccountTutorResourceRouteChildren =
+  {
+    ApiAccountTutorResourceIdRoute: ApiAccountTutorResourceIdRoute,
+  }
+
+const ApiAccountTutorResourceRouteWithChildren =
+  ApiAccountTutorResourceRoute._addFileChildren(
+    ApiAccountTutorResourceRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MemberRoute: MemberRouteWithChildren,
@@ -587,8 +642,9 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TutorsRoute: TutorsRoute,
-  ApiAdminDocumentRoute: ApiAdminDocumentRoute,
   ApiAccountPaymentProofRoute: ApiAccountPaymentProofRoute,
+  ApiAccountTutorResourceRoute: ApiAccountTutorResourceRouteWithChildren,
+  ApiAdminDocumentRoute: ApiAdminDocumentRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicAuthSplatRoute: ApiPublicAuthSplatRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,

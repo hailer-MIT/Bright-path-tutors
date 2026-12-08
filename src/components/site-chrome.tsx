@@ -108,7 +108,6 @@ export function SiteHeader() {
             <Button asChild><Link to={signedIn ? dashboardTo : "/auth"}><T>{signedIn ? "My dashboard" : "Sign in"}</T></Link></Button>
           </div>
           <LanguageSwitch />
-          {!signedIn && <ThemeToggle className="hidden px-2 sm:inline-flex" />}
           {signedIn && user && <ProfileMenu name={user.name || user.email} email={user.email} isAdmin={isAdmin} />}
           <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Menu")} aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></Button>
         </div>
