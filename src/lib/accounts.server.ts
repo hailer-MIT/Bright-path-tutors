@@ -8,6 +8,20 @@ export function accountsConfigured() {
   return Boolean(process.env["BETTER_AUTH_SECRET"] && process.env["BETTER_AUTH_URL"] && accountDbConfigured() && accountEmailConfigured());
 }
 
+/**
+ * Startup schema validation catches missing ids/defaults against the real database.
+ * It stays on by default; only tests set AUTH_SCHEMA_VALIDATION=off to stay offline.
+ */
+export function schemaValidationOption(): false | undefined {
+  return process.env["AUTH_SCHEMA_VALIDATION"] === "off" ? false : undefined;
+}
+
+/** Omitted entirely when validation is on, so the option keeps Better Auth's default. */
+function databaseAdvancedOptions() {
+  const validation = schemaValidationOption();
+  return { generateId: () => crypto.randomUUID(), ...(validation === false ? { validateSchema: false } : {}) };
+}
+
 export function createAccounts() {
   if (!accountsConfigured()) throw new Error("Account sign-in is awaiting owner setup.");
   const secret = process.env["BETTER_AUTH_SECRET"];
@@ -26,7 +40,7 @@ export function createAccounts() {
     emailAndPassword: { enabled: true, requireEmailVerification: true, minPasswordLength: 12, maxPasswordLength: 128, autoSignIn: false, sendResetPassword: async ({ user, url }) => sendAccountEmail(user.email, url, true), revokeSessionsOnPasswordReset: true },
     emailVerification: { sendOnSignUp: true, sendOnSignIn: true, autoSignInAfterVerification: false, sendVerificationEmail: async ({ user, url }) => sendAccountEmail(user.email, url, false) },
     rateLimit: { enabled: true, storage: "database", modelName: "bpt_rate_limit", window: 60, max: 60, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 }, "/request-password-reset": { window: 60, max: 3 } } },
-    advanced: { useSecureCookies: baseURL.startsWith("https://"), database: { generateId: () => crypto.randomUUID() }, ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] }, defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" } },
+    advanced: { useSecureCookies: baseURL.startsWith("https://"), database: databaseAdvancedOptions(), ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] }, defaultCookieAttributes: { httpOnly: true, sameSite: "lax", path: "/" } },
   });
 }
 

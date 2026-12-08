@@ -19,7 +19,23 @@ The owner connected `raeytutors.com` to the existing Worker; the public health e
 
 Owner dashboard access is required for deployment, redirects, provider verification, database changes and entering the manual webhook secret. Website branding remains unchanged.
 
-## 0. Neon database (do first)
+## Local development (2026-12-08)
+
+Prerequisites: **Node 22+** (for the portable `node-server` target and scripts) and **Bun 1.4+** (the committed lockfile is `bun.lock`).
+
+```bash
+bun install --frozen-lockfile          # exact locked versions
+cp .env.example .env                   # then fill in local values
+bun run dev                            # http://localhost:3000
+bun run verify                         # typecheck + tests + Workers build (the gate)
+```
+
+- `.env` is **gitignored**. Only `.env.example` is committed. Production secrets live in Cloudflare Worker → Settings → Variables and Secrets (`wrangler secret put NAME`).
+- Build presets are set by `scripts/build.mjs`, so `npm run build:node`, `npm run build:workers` and `npm run build:vercel` work on Windows cmd/PowerShell and on Linux CI alike.
+- `AUTH_SCHEMA_VALIDATION=off` exists for tests only. It disables Better Auth's startup schema check so unit tests never touch the network; leave it unset everywhere else.
+- `npm run typecheck` must stay green. It is part of `npm run verify`, and the build alone does not fail on type errors.
+
+
 1. neon.com → New project → name `bright-path-tutors`, region **AWS Europe Central (Frankfurt)**.
 2. Left menu → **SQL Editor** → open the file `database/neon-setup.sql` from this project (on GitHub), copy all of it, paste, click **Run**. You should see "success".
 3. Dashboard → **Connect** → copy the connection string (starts with `postgresql://`). Keep it private — you will paste it only into Cloudflare in step A3.

@@ -109,9 +109,10 @@ export const scheduleClass = createServerFn({ method: "POST" })
         data.startsAt, data.durationMinutes, data.meetingProvider, data.meetingUrl, account.user.id],
     );
     if (!result.rows.length) throw new Error("An active plan, linked tutor, or remaining session allowance could not be found.");
+    const created = result.rows[0];
     const { dispatchTelegramNotifications } = await import("./telegram-notifications.server");
     await Promise.allSettled([...new Set(result.rows.map((r) => r["user_id"]).filter((id): id is string => typeof id === "string"))].map((id) => dispatchTelegramNotifications(id)));
-    return { ok: true, id: String(result.rows[0]["class_id"]) };
+    return { ok: true, id: created ? String(created["class_id"]) : "" };
   });
 
 export const saveClassAttendance = createServerFn({ method: "POST" })

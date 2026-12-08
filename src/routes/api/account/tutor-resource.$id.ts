@@ -24,10 +24,12 @@ export const Route = createFileRoute("/api/account/tutor-resource/$id")({
         [params.id, account.user.id, account.roles.includes("admin")],
       );
       if (!rows.length) return new Response("Not found", { status: 404 });
+      const row = rows[0];
+      if (!row) return new Response("Not found", { status: 404 });
       const { privateBucket } = await import("@/lib/uploads.server");
-      const object = await (await privateBucket())?.get(String(rows[0]["object_key"]));
+      const object = await (await privateBucket())?.get(String(row["object_key"]));
       if (!object) return new Response("Not found", { status: 404 });
-      const originalName = String(rows[0]["original_name"]);
+      const originalName = String(row["original_name"]);
       const filename = originalName.replace(/[^\x20-\x7e]/g, "_").replace(/[\r\n"\\]/g, "_");
       const encodedName = encodeURIComponent(originalName).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
       return new Response(object.body, { headers: {

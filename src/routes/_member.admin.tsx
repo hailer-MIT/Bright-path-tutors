@@ -19,7 +19,7 @@ import { TutorResourceLibrary } from "@/components/tutor-resource-library";
 import { ApplicationReviewTable } from "@/components/application-review-table";
 
 export const Route = createFileRoute("/_member/admin")({
-  validateSearch: (search: Record<string, unknown>) => ({ section: typeof search.section === "string" ? search.section : "overview" }),
+  validateSearch: (search: Record<string, unknown>): { section?: string } => { const section = search["section"]; return typeof section === "string" ? { section } : {}; },
   beforeLoad: ({ context }) => { if (!context.account.roles.includes("admin")) throw redirect({ to: "/account" }); },
   loader: async () => { const [admin, plans, billing, scheduleOptions, classes, resources] = await Promise.all([getPrivateAdmin(), listPlans(), getPrivateBillingSetup(), getClassSchedulingOptions(), getMyClasses(), getTutorResources()]); return { ...admin, plans, billing, scheduleOptions, classes, resources }; },
   head: () => accountHead("Private administration", "Private tutor applications, plans and Telegram requests at Raey Tutors."),
@@ -52,7 +52,8 @@ function PlanEditor({ plan, onSave, busy }: { plan: Plan; onSave: (p: Plan) => v
 }
 
 type PaymentDestination = { id: string; provider: "telebirr" | "cbe_birr"; accountLabel: string; accountNumber: string; active: boolean; sort: number };
-function DestinationEditor({ destination, onSave, busy }: { destination?: PaymentDestination; onSave: (d: Omit<PaymentDestination, "sort"> & { id?: string }) => void; busy: boolean }) {
+type DestinationInput = Omit<PaymentDestination, "sort" | "id"> & { id?: string };
+function DestinationEditor({ destination, onSave, busy }: { destination?: PaymentDestination; onSave: (d: DestinationInput) => void; busy: boolean }) {
   const { t } = useLang();
   return <form className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); onSave({ ...(destination ? { id: destination.id } : {}), provider: f.get("provider") === "cbe_birr" ? "cbe_birr" : "telebirr", accountLabel: String(f.get("accountLabel")), accountNumber: String(f.get("accountNumber")), active: f.get("active") === "on" }); }}>
     <div className="space-y-1"><Label><T>Payment service</T></Label><select name="provider" defaultValue={destination?.provider ?? "telebirr"} className="h-10 w-full rounded-md border bg-background px-3"><option value="telebirr">Telebirr</option><option value="cbe_birr">CBE Birr</option></select></div>
@@ -63,7 +64,7 @@ function DestinationEditor({ destination, onSave, busy }: { destination?: Paymen
   </form>;
 }
 
-function BillingEditor({ settings, destinations, onSave, onDestinationSave, busy }: { settings: { agreementVersion: string; agreementText: string; agreementTextAm: string; refundPolicy: string; refundPolicyAm: string; activationAfterApproval: boolean; enabled: boolean }; destinations: PaymentDestination[]; onSave: (data: typeof settings) => void; onDestinationSave: (d: Omit<PaymentDestination, "sort"> & { id?: string }) => void; busy: boolean }) {
+function BillingEditor({ settings, destinations, onSave, onDestinationSave, busy }: { settings: { agreementVersion: string; agreementText: string; agreementTextAm: string; refundPolicy: string; refundPolicyAm: string; activationAfterApproval: boolean; enabled: boolean }; destinations: PaymentDestination[]; onSave: (data: typeof settings) => void; onDestinationSave: (d: DestinationInput) => void; busy: boolean }) {
   const { t } = useLang();
   return <div className="space-y-6"><div className="grid gap-4 md:grid-cols-2">{destinations.map((d) => <DestinationEditor key={d.id} destination={d} onSave={onDestinationSave} busy={busy} />)}</div><DestinationEditor onSave={onDestinationSave} busy={busy} />
     <form className="space-y-4 rounded-2xl border bg-card p-5" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); onSave({ agreementVersion: String(f.get("agreementVersion")), agreementText: String(f.get("agreementText")), agreementTextAm: String(f.get("agreementTextAm")), refundPolicy: String(f.get("refundPolicy")), refundPolicyAm: String(f.get("refundPolicyAm")), activationAfterApproval: f.get("activationAfterApproval") === "on", enabled: f.get("enabled") === "on" }); }}>
@@ -102,7 +103,7 @@ function ClassScheduler({ options, onSave, busy }: { options: Awaited<ReturnType
 
 function Admin() {
   const { t } = useLang();
-  const { section } = Route.useSearch();
+  const section = Route.useSearch().section ?? "overview";
   const data = Route.useLoaderData(); const router = useRouter(); const [busy, setBusy] = useState(false); const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
   async function run(action: () => Promise<unknown>) { setBusy(true); try { await action(); await router.invalidate(); toast.success(t("Saved")); } catch (e) { toast.error(e instanceof Error ? e.message : t("Unable to save.")); } finally { setBusy(false); } }
   return <section id="overview" className="mx-auto max-w-6xl scroll-mt-6 py-6"><div className="flex flex-wrap justify-between gap-4"><h1 className="text-3xl font-semibold"><T>Private administration</T></h1></div>{section === "overview" && <div className="mt-8 rounded-xl border bg-card p-5"><h2 className="font-semibold"><T>Admin overview</T></h2><p className="mt-2 text-sm text-muted-foreground"><T>Choose a management page from the sidebar.</T></p><p className="mt-2 text-sm"><T>Your role</T>: <T>Administrator</T></p></div>}

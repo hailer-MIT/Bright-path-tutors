@@ -10,7 +10,7 @@ import { getTutorResources, getTutorResourceLearners, getTutorResourceSubjects }
 import { TutorResourceLibrary } from "@/components/tutor-resource-library";
 
 export const Route = createFileRoute("/_member/tutor")({
-  validateSearch: (search: Record<string, unknown>) => ({ section: typeof search.section === "string" ? search.section : "overview" }),
+  validateSearch: (search: Record<string, unknown>): { section?: string } => { const section = search["section"]; return typeof section === "string" ? { section } : {}; },
   beforeLoad: ({ context }) => { if (!context.account.roles.includes("tutor")) throw redirect({ to: "/account" }); },
   loader: async () => { const [classes, resources, learners, subjects] = await Promise.all([getMyClasses(), getTutorResources(), getTutorResourceLearners(), getTutorResourceSubjects()]); return { classes, resources, learners, subjects }; },
   head: () => accountHead("Tutor dashboard", "Your private Raey Tutors teaching dashboard."),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_member/tutor")({
 
 function TutorDashboard() {
   const { classes, resources, learners, subjects } = Route.useLoaderData();
-  const { section } = Route.useSearch();
+  const section = Route.useSearch().section ?? "overview";
   return <section id="overview" className="mx-auto max-w-5xl scroll-mt-6 py-6"><div className="mb-8"><p className="text-sm text-primary"><T>Teaching dashboard</T></p><h1 className="mt-2 text-3xl font-semibold"><T>Tutor dashboard</T></h1></div>{section === "overview" && <div className="rounded-xl border bg-card p-5"><h2 className="font-semibold"><T>Welcome to your teaching dashboard</T></h2><p className="mt-2 text-sm text-muted-foreground"><T>Use My students to follow your learners and My classes to manage attendance and progress.</T></p><div className="mt-4 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/tutor" search={{ section: "students" }}><T>My students</T></Link></Button><Button asChild variant="outline"><Link to="/tutor" search={{ section: "classes" }}><T>My classes</T></Link></Button></div></div>}<div id="students" hidden={section !== "students"} className="scroll-mt-6"><TutorStudentManager classes={classes} /></div><div id="classes" hidden={section !== "classes"} className="scroll-mt-6"><ClassList classes={classes} /></div><div hidden={section !== "resources"}><TutorResourceLibrary resources={resources} learners={learners} subjects={subjects} canUpload /></div><Button asChild variant="outline" className="mt-6"><Link to="/account" search={{ section: "profile" }}><T>Account details</T></Link></Button></section>;
 }
 

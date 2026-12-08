@@ -79,7 +79,9 @@ export const submitManualPayment = createServerFn({ method: "POST" })
       throw new Error("Payments are not enabled for this account, plan, learner or destination. Refresh and check your selections.");
     }
     // On a database transport error the insert outcome may be unknown; retain the proof rather than risk breaking a committed row.
-    return { ok: true, reference: String(result.rows[0]["reference"]) };
+    const saved = result.rows[0];
+    if (!saved) throw new Error("The payment was saved but could not be read back. Refresh before retrying.");
+    return { ok: true, reference: String(saved["reference"]) };
   });
 
 export const reviewManualPayment = createServerFn({ method: "POST" })
@@ -92,7 +94,8 @@ export const reviewManualPayment = createServerFn({ method: "POST" })
     const q = "with changed as (update public.bpt_payment_requests p set status=$2,review_note=nullif($3,''),reviewer_id=$4,reviewed_at=now() where p.id=$1 and p.status='pending' and ($2<>'approved' or not exists(select 1 from public.bpt_subscriptions s where s.status='active' and s.ends_at>now() and ((p.student_id is not null and s.student_id=p.student_id) or (p.managed_child_id is not null and s.managed_child_id=p.managed_child_id)))) returning p.id,p.payer_id,p.student_id,p.managed_child_id,p.plan_id,p.plan_snapshot,p.status,p.reference), logged as (insert into public.bpt_payment_review_events(payment_request_id,reviewer_id,status,note) select id,$4,status,nullif($3,'') from changed returning id), activated as (insert into public.bpt_subscriptions(payment_request_id,payer_id,student_id,managed_child_id,plan_id,plan_snapshot,starts_at,ends_at) select c.id,c.payer_id,c.student_id,c.managed_child_id,c.plan_id,c.plan_snapshot,now(),now()+make_interval(days=>(c.plan_snapshot->>'duration_days')::integer) from changed c join logged l on true where c.status='approved' on conflict(payment_request_id) do nothing returning id), notified as (insert into public.bpt_telegram_notification_outbox(user_id,event_type,message_en,message_am,dedupe_key) select c.payer_id,'payment_reviewed',case when c.status='approved' then 'Your payment was approved. Reference: '||c.reference||'.' else 'Your payment was rejected. Reference: '||c.reference||'. Open your Raey Tutors account for the review note.' end,case when c.status='approved' then 'ክፍያዎ ጸድቋል። ማጣቀሻ፦ '||c.reference||'።' else 'ክፍያዎ ውድቅ ተደርጓል። ማጣቀሻ፦ '||c.reference||'። የግምገማ ማስታወሻውን በRaey Tutors መለያዎ ይመልከቱ።' end,'payment-review:'||c.id||':'||c.status from changed c join public.bpt_telegram_account_links t on t.user_id=c.payer_id and t.revoked_at is null on conflict(user_id,dedupe_key) do nothing returning user_id) select c.id,c.payer_id from changed c join logged l on true left join activated a on true left join notified n on n.user_id=c.payer_id";
     const result = await accountSql(q, [data.id, data.status, data.note, account.user.id]);
     if (!result.rows.length) throw new Error("This payment was already reviewed or could not be found.");
+    const reviewed = result.rows[0];
     const { dispatchTelegramNotifications } = await import("./telegram-notifications.server");
-    await dispatchTelegramNotifications(String(result.rows[0]["payer_id"])).catch(() => undefined);
+    if (reviewed) await dispatchTelegramNotifications(String(reviewed["payer_id"])).catch(() => undefined);
     return { ok: true };
   });
