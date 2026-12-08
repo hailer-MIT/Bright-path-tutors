@@ -39,6 +39,12 @@ async function deliverAccountEmail(to: string, subject: string, text: string) {
   }
 }
 
+/** Generic transactional email on the same fixed, verified sender path. Never falls back to another provider. */
+export async function sendPlainEmail(to: string, subject: string, text: string) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) throw new Error("Email recipient is invalid.");
+  return deliverAccountEmail(to, subject, text);
+}
+
 export async function sendAccountEmail(to: string, url: string, reset: boolean) {
   const subject = reset ? "Reset your Raey Tutors password" : "Confirm your Raey Tutors email";
   const text = reset

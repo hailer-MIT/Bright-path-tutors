@@ -36,6 +36,7 @@ import { Route as ApiAdminDocumentRouteImport } from './routes/api/admin/documen
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiAccountTutorResourceIdRouteImport } from './routes/api/account/tutor-resource.$id'
 import { Route as ApiPublicAuthSplatRouteImport } from './routes/api/public/auth/$'
+import { Route as ApiPublicEmailInboundRouteImport } from './routes/api/public/email/inbound'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -173,6 +174,11 @@ const ApiPublicAuthSplatRoute = ApiPublicAuthSplatRouteImport.update({
   path: '/api/public/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEmailInboundRoute = ApiPublicEmailInboundRouteImport.update({
+  id: '/api/public/email/inbound',
+  path: '/api/public/email/inbound',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
+  '/api/public/email/inbound': typeof ApiPublicEmailInboundRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
+  '/api/public/email/inbound': typeof ApiPublicEmailInboundRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -266,6 +274,7 @@ export interface FileRoutesById {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
+  '/api/public/email/inbound': typeof ApiPublicEmailInboundRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
+    | '/api/public/email/inbound'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
+    | '/api/public/email/inbound'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
+    | '/api/public/email/inbound'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -375,6 +387,7 @@ export interface RootRouteChildren {
   ApiAdminDocumentRoute: typeof ApiAdminDocumentRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicAuthSplatRoute: typeof ApiPublicAuthSplatRoute
+  ApiPublicEmailInboundRoute: typeof ApiPublicEmailInboundRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -569,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/email/inbound': {
+      id: '/api/public/email/inbound'
+      path: '/api/public/email/inbound'
+      fullPath: '/api/public/email/inbound'
+      preLoaderRoute: typeof ApiPublicEmailInboundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -647,6 +667,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminDocumentRoute: ApiAdminDocumentRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicAuthSplatRoute: ApiPublicAuthSplatRoute,
+  ApiPublicEmailInboundRoute: ApiPublicEmailInboundRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

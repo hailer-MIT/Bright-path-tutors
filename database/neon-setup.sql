@@ -57,3 +57,4 @@ create index if not exists idx_bot_requests_open on bot_requests (status, create
 -- Also run database/016-tutor-resource-library.sql before enabling tutor course PDFs.
 -- Also run database/017-telegram-webhook-retries.sql before enabling retry-safe Telegram requests.
 -- Also run database/018-tutor-resource-access.sql before enabling public/private tutor resource access.
+-- Also run database/019-support-and-notification-outbox.sql before enabling the contact form and admin alerts.
