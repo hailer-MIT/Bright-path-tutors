@@ -39,7 +39,7 @@ function LiveBot() {
   return (
     <Panel title="Live bot">
       <p className="text-sm text-muted-foreground">
-        <a className="font-medium text-primary underline" href="https://t.me/BrightPathTutors_Bot" target="_blank" rel="noreferrer">@BrightPathTutors_Bot</a>
+        <a className="font-medium text-primary underline" href="https://t.me/BrightPathTutors_bot" target="_blank" rel="noreferrer">@BrightPathTutors_bot</a>
       </p>
       <p className="mt-3 text-sm text-muted-foreground"><T>Linked chats and outgoing notifications are locked until secure administrator accounts are available.</T></p>
     </Panel>

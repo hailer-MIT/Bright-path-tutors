@@ -31,7 +31,7 @@ function Contact() {
           <p className="flex gap-3"><MapPin className="h-5 w-5 text-primary" /> <T>Megenagna, Addis Ababa, Ethiopia</T></p>
           <p className="flex gap-3"><Phone className="h-5 w-5 text-primary" /> <a href="tel:+251944133668" className="hover:underline">+251 94 413 3668</a></p>
           <p className="flex gap-3"><Mail className="h-5 w-5 text-primary" /> <a href="mailto:support@raeytutors.com" className="hover:underline">support@raeytutors.com</a></p>
-          <p className="flex gap-3"><Send className="h-5 w-5 text-primary" /> <a href="https://t.me/BrightPathTutors_Bot" target="_blank" rel="noreferrer" className="hover:underline">@BrightPathTutors_Bot</a></p>
+          <p className="flex gap-3"><Send className="h-5 w-5 text-primary" /> <a href="https://t.me/BrightPathTutors_bot" target="_blank" rel="noreferrer" className="hover:underline">@BrightPathTutors_bot</a></p>
         </div>
         <form className="space-y-3 rounded-2xl border bg-card p-6" onSubmit={(e) => { e.preventDefault(); toast.success(t("Demo: message sent")); (e.target as HTMLFormElement).reset(); }}>
           <Input placeholder={t("Your name")} required />

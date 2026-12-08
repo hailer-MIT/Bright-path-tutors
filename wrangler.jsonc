@@ -17,6 +17,6 @@
     "AUTH_EMAIL_PROVIDER": "agentcourier",
     "AUTH_EMAIL_FROM": "accounts@raeytutors.com",
     "BETTER_AUTH_URL": "https://raeytutors.com",
-    "TELEGRAM_BOT_USERNAME": "raeytutors_bot"
+    "TELEGRAM_BOT_USERNAME": "BrightPathTutors_bot"
   }
 }
