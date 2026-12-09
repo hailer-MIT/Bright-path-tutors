@@ -122,7 +122,7 @@ export async function insertBotRequest(chatId: number, kind: string, body: strin
     else await sql("insert into bot_requests (chat_id, kind, body, telegram_update_id) values ($1,$2,$3,$4) on conflict (telegram_update_id) where telegram_update_id is not null do nothing", [chatId, kind, body, updateId]);
     return;
   }
-  const { error } = await (await admin()).from("bot_requests").insert({ chat_id: chatId, kind, body, ...(updateId == null ? {} : { telegram_update_id: updateId }) });
+  const { error } = await (await admin()).from("bot_requests").insert({ chat_id: chatId, kind, body }); // Cloud fallback table has no telegram_update_id; dedupe is Neon-only
   if (error && error.code !== "23505") throw new Error(error.message);
 }
 
