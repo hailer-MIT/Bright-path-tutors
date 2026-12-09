@@ -30,6 +30,7 @@ const studentNav: NavItem[] = [
 
 const tutorNav: NavItem[] = [
   { href: "/tutor?section=overview", label: "Overview", icon: LayoutDashboard },
+  { href: "/_member/tutor-profile", label: "My profile", icon: UserRound },
   { href: "/tutor?section=students", label: "My students", icon: Users },
   { href: "/tutor?section=classes", label: "My classes", icon: CalendarDays },
   { href: "/tutor?section=resources", label: "Course resources", icon: FolderOpen },
@@ -40,6 +41,7 @@ const tutorNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { href: "/admin?section=overview", label: "Overview", icon: LayoutDashboard },
   { href: "/admin?section=applications", label: "Tutor applications", icon: ClipboardCheck },
+  { href: "/admin?section=tutor-profiles", label: "Tutor profiles", icon: UserRound },
   { href: "/admin?section=lesson-requests", label: "Lesson requests", icon: BookOpen },
   { href: "/admin?section=support", label: "Support inbox", icon: MessageCircle },
   { href: "/admin?section=classes", label: "Class calendar", icon: CalendarDays },

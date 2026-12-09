@@ -24,6 +24,7 @@ import { Route as MemberAccountRouteImport } from './routes/_member.account'
 import { Route as MemberAdminRouteImport } from './routes/_member.admin'
 import { Route as MemberStudentRouteImport } from './routes/_member.student'
 import { Route as MemberTutorRouteImport } from './routes/_member.tutor'
+import { Route as MemberTutorProfileRouteImport } from './routes/_member.tutor-profile'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoAdminRouteImport } from './routes/demo.admin'
 import { Route as DemoParentRouteImport } from './routes/demo.parent'
@@ -111,6 +112,11 @@ const MemberStudentRoute = MemberStudentRouteImport.update({
 const MemberTutorRoute = MemberTutorRouteImport.update({
   id: '/tutor',
   path: '/tutor',
+  getParentRoute: () => MemberRoute,
+} as any)
+const MemberTutorProfileRoute = MemberTutorProfileRouteImport.update({
+  id: '/tutor-profile',
+  path: '/tutor-profile',
   getParentRoute: () => MemberRoute,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof MemberAdminRoute
   '/student': typeof MemberStudentRoute
   '/tutor': typeof MemberTutorRoute
+  '/tutor-profile': typeof MemberTutorProfileRoute
   '/demo/admin': typeof DemoAdminRoute
   '/demo/parent': typeof DemoParentRoute
   '/demo/student': typeof DemoStudentRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/admin': typeof MemberAdminRoute
   '/student': typeof MemberStudentRoute
   '/tutor': typeof MemberTutorRoute
+  '/tutor-profile': typeof MemberTutorProfileRoute
   '/demo/admin': typeof DemoAdminRoute
   '/demo/parent': typeof DemoParentRoute
   '/demo/student': typeof DemoStudentRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/_member/admin': typeof MemberAdminRoute
   '/_member/student': typeof MemberStudentRoute
   '/_member/tutor': typeof MemberTutorRoute
+  '/_member/tutor-profile': typeof MemberTutorProfileRoute
   '/demo/admin': typeof DemoAdminRoute
   '/demo/parent': typeof DemoParentRoute
   '/demo/student': typeof DemoStudentRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/student'
     | '/tutor'
+    | '/tutor-profile'
     | '/demo/admin'
     | '/demo/parent'
     | '/demo/student'
@@ -323,6 +333,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/student'
     | '/tutor'
+    | '/tutor-profile'
     | '/demo/admin'
     | '/demo/parent'
     | '/demo/student'
@@ -354,6 +365,7 @@ export interface FileRouteTypes {
     | '/_member/admin'
     | '/_member/student'
     | '/_member/tutor'
+    | '/_member/tutor-profile'
     | '/demo/admin'
     | '/demo/parent'
     | '/demo/student'
@@ -498,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberTutorRouteImport
       parentRoute: typeof MemberRoute
     }
+    '/_member/tutor-profile': {
+      id: '/_member/tutor-profile'
+      path: '/tutor-profile'
+      fullPath: '/tutor-profile'
+      preLoaderRoute: typeof MemberTutorProfileRouteImport
+      parentRoute: typeof MemberRoute
+    }
     '/demo/': {
       id: '/demo/'
       path: '/'
@@ -604,6 +623,7 @@ interface MemberRouteChildren {
   MemberAdminRoute: typeof MemberAdminRoute
   MemberStudentRoute: typeof MemberStudentRoute
   MemberTutorRoute: typeof MemberTutorRoute
+  MemberTutorProfileRoute: typeof MemberTutorProfileRoute
 }
 
 const MemberRouteChildren: MemberRouteChildren = {
@@ -611,6 +631,7 @@ const MemberRouteChildren: MemberRouteChildren = {
   MemberAdminRoute: MemberAdminRoute,
   MemberStudentRoute: MemberStudentRoute,
   MemberTutorRoute: MemberTutorRoute,
+  MemberTutorProfileRoute: MemberTutorProfileRoute,
 }
 
 const MemberRouteWithChildren =

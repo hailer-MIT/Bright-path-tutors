@@ -59,3 +59,5 @@ create index if not exists idx_bot_requests_open on bot_requests (status, create
 -- Also run database/018-tutor-resource-access.sql before enabling public/private tutor resource access.
 -- Also run database/019-support-and-notification-outbox.sql before enabling the contact form and admin alerts.
 -- Also run database/020-lesson-requests.sql before enabling the public booking flow.
+-- Also run database/021-admin-notification-emails.sql before using /admin?section=email-alerts.
+-- Also run database/022-tutor-profiles.sql before enabling the tutor showcase and review workflow.

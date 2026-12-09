@@ -19,6 +19,7 @@ import { TutorResourceLibrary } from "@/components/tutor-resource-library";
 import { ApplicationReviewTable } from "@/components/application-review-table";
 import { LessonRequestQueue } from "@/components/lesson-request-queue";
 import { SupportInbox } from "@/components/support-inbox";
+import { TutorReviewQueue } from "@/components/tutor-review-queue";
 
 export const Route = createFileRoute("/_member/admin")({
   validateSearch: (search: Record<string, unknown>): { section?: string } => { const section = search["section"]; return typeof section === "string" ? { section } : {}; },
@@ -111,6 +112,7 @@ function Admin() {
   return <section id="overview" className="mx-auto max-w-6xl scroll-mt-6 py-6"><div className="flex flex-wrap justify-between gap-4"><h1 className="text-3xl font-semibold"><T>Private administration</T></h1></div>{section === "overview" && <div className="mt-8 rounded-xl border bg-card p-5"><h2 className="font-semibold"><T>Admin overview</T></h2><p className="mt-2 text-sm text-muted-foreground"><T>Choose a management page from the sidebar.</T></p><p className="mt-2 text-sm"><T>Your role</T>: <T>Administrator</T></p></div>}
     {section === "support" && <SupportInbox />}
     {section === "lesson-requests" && <LessonRequestQueue />}
+    {section === "tutor-profiles" && <TutorReviewQueue />}
     <section id="classes" hidden={section !== "classes"} className="mt-10 scroll-mt-6"><h2 className="text-2xl font-semibold"><T>Class calendar</T></h2><p className="mt-1 text-sm text-muted-foreground"><T>Schedule active-plan sessions in Africa/Addis_Ababa time. Meeting links are private to assigned accounts.</T></p><ClassScheduler options={data.scheduleOptions} busy={busy} onSave={(payload) => void run(() => scheduleClass({ data: payload }))} /><ClassList classes={data.classes} /></section>
     <section id="applications" hidden={section !== "applications"} className="mt-10 scroll-mt-6"><h2 className="text-2xl font-semibold"><T>Tutor applications</T></h2><p className="mt-1 text-sm text-muted-foreground"><T>Search, filter, and open an application to review its documents and history.</T></p><ApplicationReviewTable applications={data.applications} reviews={data.reviews} /></section>
     <section id="plans" hidden={section !== "plans"} className="mt-12 scroll-mt-6"><h2 className="text-2xl font-semibold"><T>Subscription plans</T></h2><p className="mt-1 text-sm text-muted-foreground"><T>Changes show on the public pricing page right away.</T></p><div className="mt-6 grid gap-4 md:grid-cols-3">{data.plans.map((p) => <PlanEditor key={p.id} plan={p} busy={busy} onSave={(np) => void run(() => savePlan({ data: np }))} />)}</div></section>
