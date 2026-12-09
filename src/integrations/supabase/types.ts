@@ -22,7 +22,6 @@ export type Database = {
           id: string
           kind: string
           status: string
-          telegram_update_id: number | null
         }
         ComputedFields: never
         Insert: {
@@ -32,7 +31,6 @@ export type Database = {
           id?: string
           kind: string
           status?: string
-          telegram_update_id?: number | null
         }
         Update: {
           body?: string | null
@@ -41,7 +39,6 @@ export type Database = {
           id?: string
           kind?: string
           status?: string
-          telegram_update_id?: number | null
         }
         Relationships: []
       }
