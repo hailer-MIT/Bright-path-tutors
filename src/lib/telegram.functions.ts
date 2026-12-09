@@ -24,7 +24,7 @@ const kinds = {
 } as const;
 
 export const sendDemoNotification = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ chatId: z.number().int(), kind: z.enum(["reminder", "receipt", "missed"]) }).parse(d))
+  .validator((d) => z.object({ chatId: z.number().int(), kind: z.enum(["reminder", "receipt", "missed"]) }).parse(d))
   .handler(async ({ data }) => {
     requireLiveAdminAccess();
     const { tg, keyboard, hasDb } = await import("./telegram.server");
@@ -68,7 +68,7 @@ export const listBotRequests = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const resolveBotRequest = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     requireLiveAdminAccess();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

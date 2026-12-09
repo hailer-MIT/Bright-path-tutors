@@ -29,7 +29,7 @@ export const getPaymentCenter = createServerFn({ method: "GET" }).handler(async 
 });
 
 export const submitManualPayment = createServerFn({ method: "POST" })
-  .inputValidator((d) => {
+  .validator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid payment form.");
     const allowed = new Set(["planId", "destinationId", "learnerKind", "learnerId", "language", "accepted", "proof"]);
     for (const [key, value] of d.entries()) if (!allowed.has(key) || (value instanceof File && key !== "proof")) throw new Error("Invalid payment form.");
@@ -85,7 +85,7 @@ export const submitManualPayment = createServerFn({ method: "POST" })
   });
 
 export const reviewManualPayment = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]), note: z.string().trim().max(2000).optional().default("") }).superRefine((v, ctx) => { if (v.status === "rejected" && v.note.length < 10) ctx.addIssue({ code: "custom", message: "Give a rejection reason of at least 10 characters." }); }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]), note: z.string().trim().max(2000).optional().default("") }).superRefine((v, ctx) => { if (v.status === "rejected" && v.note.length < 10) ctx.addIssue({ code: "custom", message: "Give a rejection reason of at least 10 characters." }); }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");

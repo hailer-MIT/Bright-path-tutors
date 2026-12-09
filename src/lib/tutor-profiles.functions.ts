@@ -18,7 +18,7 @@ type ProfileStatus = (typeof STATUS_LIST)[number];
 
 /** Authenticated tutor: create or replace their own profile draft. */
 export const createTutorProfileDraft = createServerFn({ method: "POST" })
-  .inputValidator((d) => draftSchema.parse(d))
+  .validator((d) => draftSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; id: string }> => {
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -70,7 +70,7 @@ export const createTutorProfileDraft = createServerFn({ method: "POST" })
 
 /** Authenticated tutor: submit their draft for admin review. */
 export const submitTutorProfileForReview = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -129,7 +129,7 @@ export const listApprovedTutorProfiles = createServerFn({ method: "GET" })
 
 /** Public: single approved profile. */
 export const getTutorProfile = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { accountSql } = await import("./account-db.server");
     const result = await accountSql(
@@ -205,7 +205,7 @@ export const listTutorProfilesForReview = createServerFn({ method: "GET" })
 
 /** Admin: approve or reject a tutor profile with verification checklist + audit. */
 export const reviewTutorProfile = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({
+  .validator((d) => z.object({
     id: z.string().uuid(),
     decision: z.enum(["approve", "reject", "suspend", "reactivate"]),
     degreeVerified: z.boolean(),

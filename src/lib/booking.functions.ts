@@ -35,7 +35,7 @@ function reference(): string {
 const AGE_LABEL: Record<string, string> = { under_8: "under 8", age_8_12: "8–12", age_13_17: "13–17", adult: "adult" };
 
 export const createLessonRequest = createServerFn({ method: "POST" })
-  .inputValidator((d) => bookingSchema.parse(d))
+  .validator((d) => bookingSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; reference: string; duplicate: boolean }> => {
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { accountSql } = await import("./account-db.server");
@@ -100,7 +100,7 @@ export const createLessonRequest = createServerFn({ method: "POST" })
     try {
       const { adminEmailRecipients, adminTelegramChats, queueNotification } = await import("./notify.server");
       await Promise.all([
-        ...adminEmailRecipients().map((recipient) => queueNotification({ channel: "email", recipient, template: "booking_request_admin", payload, dedupeKey: `booking:${requestId}:admin-email:${recipient}` })),
+        ...(await adminEmailRecipients()).map((recipient) => queueNotification({ channel: "email", recipient, template: "booking_request_admin", payload, dedupeKey: `booking:${requestId}:admin-email:${recipient}` })),
         ...adminTelegramChats().map((recipient) => queueNotification({ channel: "telegram", recipient, template: "booking_request_admin", payload, dedupeKey: `booking:${requestId}:admin-telegram:${recipient}` })),
         queueNotification({ channel: "email", recipient: data.email, template: "booking_received_visitor", payload, dedupeKey: `booking:${requestId}:confirm` }),
       ]);
@@ -146,7 +146,7 @@ export const listLessonRequests = createServerFn({ method: "GET" })
   });
 
 export const updateLessonRequest = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({
+  .validator((d) => z.object({
     id: z.string().uuid(),
     status: z.enum(["new", "contacted", "scheduled", "declined", "converted"]),
     note: z.string().trim().max(2000).optional().default(""),

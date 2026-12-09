@@ -25,7 +25,7 @@ function reference(): string {
 }
 
 export const submitSupportMessage = createServerFn({ method: "POST" })
-  .inputValidator((d) => submitSchema.parse(d))
+  .validator((d) => submitSchema.parse(d))
   .handler(async ({ data }): Promise<{ ok: true; reference: string }> => {
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { accountSql } = await import("./account-db.server");
@@ -72,7 +72,7 @@ export const submitSupportMessage = createServerFn({ method: "POST" })
       };
       const ticketId = String(ticket["id"]);
       await Promise.all([
-        ...adminEmailRecipients().map((recipient) => queueNotification({ channel: "email", recipient, template: "support_ticket_admin", payload, dedupeKey: `support-ticket:${ticketId}:email:${recipient}` })),
+        ...(await adminEmailRecipients()).map((recipient) => queueNotification({ channel: "email", recipient, template: "support_ticket_admin", payload, dedupeKey: `support-ticket:${ticketId}:email:${recipient}` })),
         ...adminTelegramChats().map((recipient) => queueNotification({ channel: "telegram", recipient, template: "support_ticket_admin", payload, dedupeKey: `support-ticket:${ticketId}:telegram:${recipient}` })),
       ]);
     } catch (error) {
@@ -125,7 +125,7 @@ export const listSupportTickets = createServerFn({ method: "GET" })
   });
 
 export const getSupportTicket = createServerFn({ method: "GET" })
-  .inputValidator((d) => idSchema.parse(d))
+  .validator((d) => idSchema.parse(d))
   .handler(async ({ data }) => {
     await requireAdmin();
     const { accountSql } = await import("./account-db.server");
@@ -150,7 +150,7 @@ export const getSupportTicket = createServerFn({ method: "GET" })
   });
 
 export const replyToSupportTicket = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), body: z.string().trim().min(1).max(4000), internal: z.boolean().optional().default(false) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), body: z.string().trim().min(1).max(4000), internal: z.boolean().optional().default(false) }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const admin = await requireAdmin();
     const { accountSql } = await import("./account-db.server");
@@ -190,7 +190,7 @@ export const replyToSupportTicket = createServerFn({ method: "POST" })
   });
 
 export const setSupportTicketStatus = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["open", "waiting", "closed"]) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["open", "waiting", "closed"]) }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const admin = await requireAdmin();
     const { accountSql } = await import("./account-db.server");

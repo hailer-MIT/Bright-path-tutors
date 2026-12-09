@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const chain = {
-      inputValidator: () => chain,
+      validator: () => chain,
       handler: (handler: (context: { data: unknown }) => unknown) => handler,
     };
     return chain;

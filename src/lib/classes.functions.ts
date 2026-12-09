@@ -68,7 +68,7 @@ export const getClassSchedulingOptions = createServerFn({ method: "GET" }).handl
 });
 
 export const scheduleClass = createServerFn({ method: "POST" })
-  .inputValidator((d) => classInput.parse(d))
+  .validator((d) => classInput.parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -116,7 +116,7 @@ export const scheduleClass = createServerFn({ method: "POST" })
   });
 
 export const saveClassAttendance = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["present", "absent", "late", "excused"]), note: z.string().trim().max(1000).default("") }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["present", "absent", "late", "excused"]), note: z.string().trim().max(1000).default("") }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -144,7 +144,7 @@ export const saveClassAttendance = createServerFn({ method: "POST" })
   });
 
 export const saveClassProgressNote = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), content: z.string().trim().min(1).max(3000) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), content: z.string().trim().min(1).max(3000) }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");

@@ -53,7 +53,7 @@ export const revokeTelegramLink = createServerFn({ method: "POST" }).handler(asy
   return { ok: revoked };
 });
 export const createManagedChild = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ name: z.string().trim().min(2).max(120), grade: z.number().int().min(4).max(12), guardianConfirmed: z.boolean().refine((value) => value, "Parent/guardian confirmation is required.") }).parse(d))
+  .validator((d) => z.object({ name: z.string().trim().min(2).max(120), grade: z.number().int().min(4).max(12), guardianConfirmed: z.boolean().refine((value) => value, "Parent/guardian confirmation is required.") }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers);
@@ -63,7 +63,7 @@ export const createManagedChild = createServerFn({ method: "POST" })
     return { ok: true };
   });
 export const deactivateManagedChild = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers);
@@ -73,7 +73,7 @@ export const deactivateManagedChild = createServerFn({ method: "POST" })
     return { ok: true };
   });
 export const savePersonalProfile = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ displayName: z.string().trim().min(2).max(120), language: z.enum(["en", "am"]) }).parse(d))
+  .validator((d) => z.object({ displayName: z.string().trim().min(2).max(120), language: z.enum(["en", "am"]) }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -83,7 +83,7 @@ export const savePersonalProfile = createServerFn({ method: "POST" })
     return { ok: true };
   });
 export const inviteStudent = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ email: z.string().trim().email().max(254) }).parse(d))
+  .validator((d) => z.object({ email: z.string().trim().email().max(254) }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -103,7 +103,7 @@ export const inviteStudent = createServerFn({ method: "POST" })
     return { ok: true, emailSent: true };
   });
 export const respondToFamilyInvite = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");

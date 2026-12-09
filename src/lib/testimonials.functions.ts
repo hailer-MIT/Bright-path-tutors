@@ -11,7 +11,7 @@ export const getPublicTestimonials = createServerFn({ method: "GET" }).handler(a
 });
 
 export const submitTestimonial = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ bodyEn: z.string().trim().max(800), bodyAm: z.string().trim().max(800), consent: z.boolean().refine(Boolean, "Publishing permission is required.") }).superRefine((v, ctx) => {
+  .validator((d) => z.object({ bodyEn: z.string().trim().max(800), bodyAm: z.string().trim().max(800), consent: z.boolean().refine(Boolean, "Publishing permission is required.") }).superRefine((v, ctx) => {
     if (!v.bodyEn && !v.bodyAm) ctx.addIssue({ code: "custom", message: "Write a testimonial in English or Amharic." });
   }).parse(d))
   .handler(async ({ data }) => {

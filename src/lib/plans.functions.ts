@@ -32,7 +32,7 @@ const planSchema = z.object({
 
 // Admin only: edit one plan.
 export const savePlan = createServerFn({ method: "POST" })
-  .inputValidator((d) => planSchema.parse(d))
+  .validator((d) => planSchema.parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");

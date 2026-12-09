@@ -45,21 +45,21 @@ describe("admin alerts", () => {
 });
 
 describe("admin recipients", () => {
-  it("uses the configured list, lowercased and de-duplicated", () => {
+  it("uses the configured list, lowercased and de-duplicated", async () => {
     vi.stubEnv("ADMIN_NOTIFY_EMAILS", " Support@RaeyTutors.com, ops@raeytutors.com ,support@raeytutors.com");
-    expect(adminEmailRecipients()).toEqual(["support@raeytutors.com", "ops@raeytutors.com"]);
+    expect(await adminEmailRecipients()).toEqual(["support@raeytutors.com", "ops@raeytutors.com"]);
   });
 
-  it("falls back to the verified sender so an alert is never silently dropped", () => {
+  it("falls back to the verified sender so an alert is never silently dropped", async () => {
     vi.stubEnv("ADMIN_NOTIFY_EMAILS", "");
     vi.stubEnv("AUTH_EMAIL_FROM", "accounts@raeytutors.com");
-    expect(adminEmailRecipients()).toEqual(["accounts@raeytutors.com"]);
+    expect(await adminEmailRecipients()).toEqual(["accounts@raeytutors.com"]);
   });
 
-  it("ignores malformed addresses", () => {
+  it("ignores malformed addresses", async () => {
     vi.stubEnv("ADMIN_NOTIFY_EMAILS", "not-an-email, ,@x");
     vi.stubEnv("AUTH_EMAIL_FROM", "");
-    expect(adminEmailRecipients()).toEqual([]);
+    expect(await adminEmailRecipients()).toEqual([]);
   });
 
   it("accepts only numeric Telegram chat ids", () => {

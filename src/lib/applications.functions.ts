@@ -24,7 +24,7 @@ const appSchema = z.object({
 
 // Public: anyone can apply. Multipart form: fields + private documents stored in R2.
 export const submitApplication = createServerFn({ method: "POST" })
-  .inputValidator((d) => {
+  .validator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid form.");
     for (const [key, value] of d.entries()) {
       if (!FIELD_NAMES.has(key) || (value instanceof File && !DOC_KINDS.includes(key as typeof DOC_KINDS[number]))) throw new Error("Invalid application form.");
@@ -91,7 +91,7 @@ export const listApplications = createServerFn({ method: "GET" }).handler(async 
 });
 
 export const setApplicationStatus = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
   .handler(async ({ data }) => {
     requireLiveAdminAccess();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

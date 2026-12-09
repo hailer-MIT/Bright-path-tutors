@@ -29,7 +29,7 @@ export const getPrivateBillingSetup = createServerFn({ method: "GET" }).handler(
 });
 
 export const savePrivateBillingSettings = createServerFn({ method: "POST" })
-  .inputValidator((d) => billingSchema.parse(d))
+  .validator((d) => billingSchema.parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -42,7 +42,7 @@ export const savePrivateBillingSettings = createServerFn({ method: "POST" })
   });
 
 export const savePrivatePaymentDestination = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid().optional(), provider: z.enum(["telebirr", "cbe_birr"]), accountLabel: z.string().trim().min(2).max(100), accountNumber: z.string().trim().min(5).max(40), active: z.boolean() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid().optional(), provider: z.enum(["telebirr", "cbe_birr"]), accountLabel: z.string().trim().min(2).max(100), accountNumber: z.string().trim().min(5).max(40), active: z.boolean() }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");

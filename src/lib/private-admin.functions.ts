@@ -17,14 +17,14 @@ export const getPrivateAdmin = createServerFn({ method: "GET" }).handler(async (
   return { applications: apps.rows.map((r) => ({ id: String(r["id"]), name: String(r["full_name"]), subjects: Array.isArray(r["subjects"]) ? r["subjects"].map(String) : [], experience: Number(r["years_experience"] ?? 0), status: String(r["status"]), date: String(r["created_at"]), email: String(r["email"] ?? ""), phone: String(r["phone"] ?? ""), telegram: String(r["telegram"] ?? ""), gender: String(r["gender"] ?? ""), location: [r["kebele"], r["woreda"], r["zone"], r["region"]].filter(Boolean).map(String).join(", "), bio: String(r["bio"] ?? ""), references: String(r["references_text"] ?? ""), accountLinked: Boolean(r["account_linked"]), documents: (Array.isArray(r["documents"]) ? r["documents"] : []).map((x) => { const o = x as Record<string, unknown>; return { kind: String(o["kind"] ?? ""), key: String(o["key"] ?? ""), name: String(o["name"] ?? ""), size: Number(o["size"] ?? 0), type: String(o["type"] ?? "") }; }) })), reviews: reviews.rows.map((r) => ({ id: String(r["id"]), applicationId: String(r["application_id"]), reviewerId: String(r["reviewer_id"]), type: String(r["event_type"]), status: String(r["to_status"] ?? ""), note: String(r["note"] ?? ""), date: String(r["created_at"]) })), requests: requests.rows.map((r) => ({ id: String(r["id"]), kind: String(r["kind"]), body: String(r["body"] ?? ""), status: String(r["status"]), name: String(r["first_name"] ?? "Unknown"), date: String(r["created_at"]), chatId: r["chat_id"] ? Number(r["chat_id"]) : null })), payments: payments.rows.map((r) => ({ id: String(r["id"]), reference: String(r["reference"]), amount: Number(r["amount_etb"]), status: String(r["status"]), createdAt: String(r["created_at"]), proofName: String(r["proof_name"]), proofSize: Number(r["proof_size"]), proofType: String(r["proof_type"]), learner: String(r["learner_name"]), payer: String(r["payer_name"]), payerEmail: String(r["payer_email"]), plan: String((r["plan_snapshot"] as Record<string, unknown>)?.["name"] ?? "Plan"), destination: String((r["destination_snapshot"] as Record<string, unknown>)?.["accountLabel"] ?? "") })), testimonials: testimonials.rows.map((r) => ({ id: String(r["id"]), name: String(r["author_name"]), english: String(r["body_en"] ?? ""), amharic: String(r["body_am"] ?? ""), status: String(r["status"]), createdAt: String(r["created_at"]) })), testimonialReviews: testimonialReviews.rows.map((r) => ({ id: String(r["id"]), testimonialId: String(r["testimonial_id"]), reviewerId: String(r["reviewer_id"]), status: String(r["status"]), date: String(r["created_at"]) })) };
 });
 export const changePrivateApplication = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers, true);
     const r = await accountSql("with changed as (update public.tutor_applications set status=$2 where id=$1 returning id,status), logged as (insert into public.tutor_application_reviews (application_id,reviewer_id,event_type,to_status) select id,$3,'status_changed',status from changed returning id) select changed.id from changed join logged on true", [data.id, data.status, account.user.id]); if (!r.rows.length) throw new Error("Application not found. Refresh the page."); return { ok: true };
   });
 export const linkApprovedTutorAccount = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const admin = await requireAccount(getRequest().headers, true);
@@ -33,14 +33,14 @@ export const linkApprovedTutorAccount = createServerFn({ method: "POST" })
     return { ok: true };
   });
 export const addPrivateApplicationNote = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), note: z.string().trim().min(1).max(2000) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), note: z.string().trim().min(1).max(2000) }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers, true);
     const r = await accountSql("insert into public.tutor_application_reviews (application_id,reviewer_id,event_type,note) select id,$2,'note',$3 from public.tutor_applications where id=$1 returning id", [data.id, account.user.id, data.note]); if (!r.rows.length) throw new Error("Application not found. Refresh the page."); return { ok: true };
   });
 export const resolvePrivateRequest = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     await requireAccount(getRequest().headers, true);
@@ -49,7 +49,7 @@ export const resolvePrivateRequest = createServerFn({ method: "POST" })
 
 /** Admin replies to a Telegram bot request. The reply is sent to the linked chat. */
 export const replyToBotRequest = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), body: z.string().trim().min(1).max(4000) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), body: z.string().trim().min(1).max(4000) }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true }> => {
     const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
@@ -98,7 +98,7 @@ export const replyToBotRequest = createServerFn({ method: "POST" })
   });
 
 export const reviewPrivateTestimonial = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["approved", "rejected"]) }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");

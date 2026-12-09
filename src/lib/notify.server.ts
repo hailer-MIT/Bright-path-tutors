@@ -1,6 +1,8 @@
 // Delivery outbox: one durable queue for admin alerts and visitor replies.
 // Rows are claimed with `claim_notification_deliveries` (FOR UPDATE SKIP LOCKED), so a
 // cron run and a request-scoped flush can never send the same message twice.
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { accountSql } from "./account-db.server";
 import { tg } from "./telegram.server";
 
@@ -119,8 +121,16 @@ export function renderNotification(template: string, payload: Record<string, unk
   }
 }
 
-/** Admin alert addresses. Falls back to the verified sender so an alert is never silently dropped. */
-export function adminEmailRecipients(): string[] {
+/** Admin alert addresses. Tries the database first (editable via /admin?section=email-alerts),
+ * falls back to ADMIN_NOTIFY_EMAILS env var, then to AUTH_EMAIL_FROM so an alert is
+ * never silently dropped. */
+export async function adminEmailRecipients(): Promise<string[]> {
+  try {
+    const fromDb = await adminEmailRecipientsFromDb();
+    if (fromDb.length) return fromDb;
+  } catch {
+    // Database not available or table missing; fall back to env.
+  }
   const configured = (process.env["ADMIN_NOTIFY_EMAILS"] ?? "")
     .split(",")
     .map((address) => address.trim().toLowerCase())
@@ -130,6 +140,61 @@ export function adminEmailRecipients(): string[] {
   if (EMAIL_RE.test(sender)) return [sender];
   return [];
 }
+
+/** Admin alert addresses stored in bpt_admin_notification_emails (021 migration). */
+export async function adminEmailRecipientsFromDb(): Promise<string[]> {
+  const { accountSql } = await import("./account-db.server");
+  const result = await accountSql(
+    "select email from public.bpt_admin_notification_emails order by is_locked desc, email",
+  );
+  return result.rows
+    .map((r) => String(r["email"] ?? "").trim().toLowerCase())
+    .filter((address) => EMAIL_RE.test(address));
+}
+
+/** List all admin notification emails with lock status, for the settings page. */
+export const listAdminNotificationEmails = createServerFn({ method: "GET" })
+  .handler(async (): Promise<Array<{
+    email: string; isLocked: boolean;
+  }>> => {
+    const result = await accountSql(
+      "select email, is_locked from public.bpt_admin_notification_emails order by is_locked desc, email",
+    );
+    return result.rows.map((r) => ({
+      email: String(r["email"]),
+      isLocked: Boolean(r["is_locked"]),
+    }));
+  });
+
+/** Add an admin notification email. Rejects locked emails and duplicates. */
+export const addAdminNotificationEmail = createServerFn({ method: "POST" })
+  .validator((d) => z.object({ email: z.string().trim().toLowerCase().max(254) }).parse(d))
+  .handler(async ({ data }): Promise<{ ok: true } | { error: string }> => {
+    const normalized = data.email;
+    if (!EMAIL_RE.test(normalized)) return { error: "Enter a valid email address." };
+    try {
+      await accountSql(
+        "insert into public.bpt_admin_notification_emails(email, is_locked) values($1, false) on conflict (email) do nothing",
+        [normalized],
+      );
+      return { ok: true };
+    } catch {
+      return { error: "Could not add this email address." };
+    }
+  });
+
+/** Remove an admin notification email. Protected: locked emails cannot be removed. */
+export const removeAdminNotificationEmail = createServerFn({ method: "POST" })
+  .validator((d) => z.object({ email: z.string().trim().toLowerCase().max(254) }).parse(d))
+  .handler(async ({ data }): Promise<{ ok: true } | { error: string }> => {
+    const normalized = data.email;
+    const result = await accountSql(
+      "delete from public.bpt_admin_notification_emails where email=$1 and is_locked=false returning email",
+      [normalized],
+    );
+    if (!result.rows.length) return { error: "This email cannot be removed." };
+    return { ok: true };
+  });
 
 /** Admin Telegram chats, comma separated numeric chat ids. Never derived from legacy flags. */
 export function adminTelegramChats(): string[] {

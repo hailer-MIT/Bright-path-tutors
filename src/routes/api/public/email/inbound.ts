@@ -58,7 +58,7 @@ export const Route = createFileRoute("/api/public/email/inbound")({
             message: body, locale: "en", source: "contact",
           };
           await Promise.all([
-            ...adminEmailRecipients().map((recipient) => queueNotification({ channel: "email", recipient, template: "support_ticket_admin", payload: alertPayload, dedupeKey: `support-inbound:${String(row["id"])}:${body.length}:email:${recipient}` })),
+            ...(await adminEmailRecipients()).map((recipient) => queueNotification({ channel: "email", recipient, template: "support_ticket_admin", payload: alertPayload, dedupeKey: `support-inbound:${String(row["id"])}:${body.length}:email:${recipient}` })),
             ...adminTelegramChats().map((recipient) => queueNotification({ channel: "telegram", recipient, template: "support_ticket_admin", payload: alertPayload, dedupeKey: `support-inbound:${String(row["id"])}:${body.length}:telegram:${recipient}` })),
           ]);
         } catch (error) {

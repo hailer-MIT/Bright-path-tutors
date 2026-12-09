@@ -87,7 +87,7 @@ export const getTutorResources = createServerFn({ method: "GET" }).handler(async
 });
 
 export const reviewTutorResource = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ id: z.string().uuid(), status: z.enum(["published", "rejected", "archived"]), note: z.string().trim().max(1000).default("") }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid(), status: z.enum(["published", "rejected", "archived"]), note: z.string().trim().max(1000).default("") }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { requireAccount } = await import("./accounts.server");
