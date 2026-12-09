@@ -34,6 +34,7 @@ import { Route as DemoTelegramRouteImport } from './routes/demo.telegram'
 import { Route as ApiAccountPaymentProofRouteImport } from './routes/api/account/payment-proof'
 import { Route as ApiAccountTutorResourceRouteImport } from './routes/api/account/tutor-resource'
 import { Route as ApiAdminDocumentRouteImport } from './routes/api/admin/document'
+import { Route as ApiCronTelegramNotificationsRouteImport } from './routes/api/cron/telegram-notifications'
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiAccountTutorResourceIdRouteImport } from './routes/api/account/tutor-resource.$id'
 import { Route as ApiPublicAuthSplatRouteImport } from './routes/api/public/auth/$'
@@ -164,6 +165,12 @@ const ApiAdminDocumentRoute = ApiAdminDocumentRouteImport.update({
   path: '/api/admin/document',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronTelegramNotificationsRoute =
+  ApiCronTelegramNotificationsRouteImport.update({
+    id: '/api/cron/telegram-notifications',
+    path: '/api/cron/telegram-notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHealthRoute = ApiPublicHealthRouteImport.update({
   id: '/api/public/health',
   path: '/api/public/health',
@@ -217,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
   '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
   '/api/admin/document': typeof ApiAdminDocumentRoute
+  '/api/cron/telegram-notifications': typeof ApiCronTelegramNotificationsRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
@@ -247,6 +255,7 @@ export interface FileRoutesByTo {
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
   '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
   '/api/admin/document': typeof ApiAdminDocumentRoute
+  '/api/cron/telegram-notifications': typeof ApiCronTelegramNotificationsRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
@@ -280,6 +289,7 @@ export interface FileRoutesById {
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
   '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
   '/api/admin/document': typeof ApiAdminDocumentRoute
+  '/api/cron/telegram-notifications': typeof ApiCronTelegramNotificationsRoute
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/account/tutor-resource/$id': typeof ApiAccountTutorResourceIdRoute
   '/api/public/auth/$': typeof ApiPublicAuthSplatRoute
@@ -313,6 +323,7 @@ export interface FileRouteTypes {
     | '/api/account/payment-proof'
     | '/api/account/tutor-resource'
     | '/api/admin/document'
+    | '/api/cron/telegram-notifications'
     | '/api/public/health'
     | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
@@ -343,6 +354,7 @@ export interface FileRouteTypes {
     | '/api/account/payment-proof'
     | '/api/account/tutor-resource'
     | '/api/admin/document'
+    | '/api/cron/telegram-notifications'
     | '/api/public/health'
     | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
@@ -375,6 +387,7 @@ export interface FileRouteTypes {
     | '/api/account/payment-proof'
     | '/api/account/tutor-resource'
     | '/api/admin/document'
+    | '/api/cron/telegram-notifications'
     | '/api/public/health'
     | '/api/account/tutor-resource/$id'
     | '/api/public/auth/$'
@@ -397,6 +410,7 @@ export interface RootRouteChildren {
   ApiAccountPaymentProofRoute: typeof ApiAccountPaymentProofRoute
   ApiAccountTutorResourceRoute: typeof ApiAccountTutorResourceRouteWithChildren
   ApiAdminDocumentRoute: typeof ApiAdminDocumentRoute
+  ApiCronTelegramNotificationsRoute: typeof ApiCronTelegramNotificationsRoute
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicAuthSplatRoute: typeof ApiPublicAuthSplatRoute
   ApiPublicEmailInboundRoute: typeof ApiPublicEmailInboundRoute
@@ -580,6 +594,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminDocumentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/telegram-notifications': {
+      id: '/api/cron/telegram-notifications'
+      path: '/api/cron/telegram-notifications'
+      fullPath: '/api/cron/telegram-notifications'
+      preLoaderRoute: typeof ApiCronTelegramNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/health': {
       id: '/api/public/health'
       path: '/api/public/health'
@@ -686,6 +707,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAccountPaymentProofRoute: ApiAccountPaymentProofRoute,
   ApiAccountTutorResourceRoute: ApiAccountTutorResourceRouteWithChildren,
   ApiAdminDocumentRoute: ApiAdminDocumentRoute,
+  ApiCronTelegramNotificationsRoute: ApiCronTelegramNotificationsRoute,
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicAuthSplatRoute: ApiPublicAuthSplatRoute,
   ApiPublicEmailInboundRoute: ApiPublicEmailInboundRoute,

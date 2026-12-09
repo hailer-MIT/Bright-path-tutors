@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { claimTelegramWebhookUpdate, consumeTelegramLinkToken, dbKind, finishTelegramWebhookUpdate, getPendingAction, getTelegramAccount, getTelegramClasses, getTelegramPaymentStatus, insertBotRequest, recordUpdate, setPendingAction, setTelegramLanguage, touchTelegramChat } from "@/lib/store.server";
 import { hasDb, keyboard, sendScreen, tg, webhookSecret } from "@/lib/telegram.server";
 import { dispatchTelegramNotifications } from "@/lib/telegram-notifications.server";
+import { privateBucket } from "@/lib/uploads.server";
 
 function safeEqual(a: string, b: string) {
   const l = Buffer.from(a);
@@ -11,9 +12,10 @@ function safeEqual(a: string, b: string) {
 }
 
 type TgUser = { id: number; first_name?: string; username?: string };
+type TgPhoto = { file_id: string; file_unique_id: string; width: number; height: number; file_size?: number };
 type Update = {
   update_id: number;
-  message?: { chat: { id: number; type?: string }; from?: TgUser; text?: string };
+  message?: { chat: { id: number; type?: string }; from?: TgUser; text?: string; photo?: TgPhoto[]; caption?: string };
   callback_query?: { id: string; data?: string; from: TgUser; message?: { chat: { id: number } } };
 };
 
@@ -212,6 +214,126 @@ async function onText(chatId: number, name: string, text: string, updateId?: num
   else await sendScreen(chatId, "menu");
 }
 
+// Handle a payment proof photo sent via Telegram.
+// The user includes a payment reference (RT-XXXXXXXX) in the photo caption.
+// The photo is stored in R2 and linked to the matching payment request.
+async function handlePhoto(
+  chatId: number,
+  message: { photo?: TgPhoto[]; caption?: string; chat: { id: number; type?: string }; from?: TgUser },
+  updateId?: number,
+) {
+  if (!hasDb()) {
+    await tg("sendMessage", { chat_id: chatId, text: "Payment proof uploads need a live database. Please use the website instead." });
+    return;
+  }
+
+  const photos = message.photo;
+  if (!photos || photos.length === 0) return;
+
+  // Largest photo is last in the array.
+  const largest = photos[photos.length - 1];
+  if (!largest) return;
+  const fileId = largest.file_id;
+
+  let fileInfo: { file_path: string; file_size?: number };
+  try {
+    fileInfo = (await tg("getFile", { file_id: fileId })) as { file_path: string; file_size?: number };
+  } catch {
+    await tg("sendMessage", { chat_id: chatId, text: "Could not retrieve the photo. Please try again." });
+    return;
+  }
+
+  const token = process.env["TELEGRAM_BOT_TOKEN"] ?? process.env["TELEGRAM_API_KEY"];
+  if (!token) {
+    await tg("sendMessage", { chat_id: chatId, text: "Bot token is not configured. Please use the website instead." });
+    return;
+  }
+  const downloadUrl = `https://api.telegram.org/file/bot${token}/${fileInfo.file_path}`;
+  const fileResp = await fetch(downloadUrl);
+  if (!fileResp.ok) {
+    await tg("sendMessage", { chat_id: chatId, text: "Could not download the photo. Please try again." });
+    return;
+  }
+  const bytes = await fileResp.arrayBuffer();
+
+  const bucket = await privateBucket();
+  if (!bucket) {
+    await tg("sendMessage", { chat_id: chatId, text: "File storage is not configured. Please use the website instead." });
+    return;
+  }
+
+  const mimeType = "image/jpeg";
+  const fileName = `payment-proof-${chatId}-${Date.now()}.jpg`;
+  const objectKey = `telegram-payment-proofs/${fileName}`;
+
+  try {
+    await bucket.put(objectKey, bytes, { httpMetadata: { contentType: mimeType } });
+  } catch {
+    await tg("sendMessage", { chat_id: chatId, text: "Could not save the photo. Please try again later." });
+    return;
+  }
+
+  const caption = message.caption ?? "";
+  const refMatch = /RT-[A-Z0-9]{8}\b/.exec(caption.toUpperCase());
+  if (!refMatch) {
+    await tg("sendMessage", {
+      chat_id: chatId,
+      text: "Photo received, but no payment reference (like RT-1A2B3C4D) was found in the caption. Please send the photo again with your payment reference in the caption.",
+      reply_markup: keyboard([["📅 My sessions", "sessions"], ["⬅️ Menu", "menu"]]),
+    });
+    return;
+  }
+
+  const reference = refMatch[0];
+
+  const { accountSql } = await import("@/lib/account-db.server");
+  const payment = await accountSql("select id, status from public.bpt_payment_requests where reference=$1 limit 1", [reference]);
+  const row = payment.rows[0];
+  if (!row) {
+    await tg("sendMessage", {
+      chat_id: chatId,
+      text: `No payment request found for reference ${reference}. Please create a payment request on the website first.`,
+      reply_markup: keyboard([["📅 My sessions", "sessions"], ["⬅️ Menu", "menu"]]),
+    });
+    return;
+  }
+  if (String(row["status"]) !== "pending") {
+    await tg("sendMessage", {
+      chat_id: chatId,
+      text: `Payment request ${reference} is already ${String(row["status"])}.`,
+      reply_markup: keyboard([["📅 My sessions", "sessions"], ["⬅️ Menu", "menu"]]),
+    });
+    return;
+  }
+
+  await accountSql(
+    `insert into public.bpt_telegram_payment_proofs(payment_request_id, chat_id, object_key, file_name, mime_type, size_bytes, telegram_file_id)
+     values($1,$2,$3,$4,$5,$6,$7)
+     on conflict (payment_request_id) do update set
+       object_key=excluded.object_key,
+       chat_id=excluded.chat_id,
+       file_name=excluded.file_name,
+       mime_type=excluded.mime_type,
+       size_bytes=excluded.size_bytes,
+       telegram_file_id=excluded.telegram_file_id,
+       uploaded_at=now()`,
+    [String(row["id"]), chatId, objectKey, fileName, mimeType, bytes.byteLength, fileId],
+  );
+
+  await accountSql(
+    `update public.bpt_payment_requests
+       set proof_key=$2, proof_name=$3, proof_size=$4, proof_type=$5
+     where id=$1`,
+    [String(row["id"]), objectKey, fileName, bytes.byteLength, mimeType],
+  );
+
+  await tg("sendMessage", {
+    chat_id: chatId,
+    text: `Payment proof received for ${reference}. Our team will review it shortly.`,
+    reply_markup: keyboard([["📅 My sessions", "sessions"], ["⬅️ Menu", "menu"]]),
+  });
+}
+
 export const Route = createFileRoute("/api/public/telegram/webhook")({
   server: {
     handlers: {
@@ -258,6 +380,8 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
               // ignore
             }
             await onCallback(chatId, update.callback_query.data ?? "menu");
+          } else if (update.message?.photo?.length) {
+            await handlePhoto(chatId, update.message, retrySafe ? update.update_id : undefined);
           } else if (update.message?.text) {
             if (update.message.chat.type !== "private" && /^\/start(?:@\w+)?\s+[0-9a-f]{64}$/i.test(update.message.text.trim())) {
               await tg("sendMessage", { chat_id: chatId, text: "Account links can only be used in a private chat with this bot." });
