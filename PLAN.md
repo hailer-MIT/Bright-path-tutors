@@ -4,14 +4,21 @@ Status: **awaiting your approval**. Nothing in this plan has been implemented ye
 Owner: agent (OpenCode) — one phase at a time, each phase ends with tests + build + a demo you can click.
 Supersedes: `handoff/IMPLEMENTATION-PLAN.md`, `roadmap.md` (planning content only; their backlog items are folded in below).
 
+## Next up (reviewed 2026-12-09)
+1. Release gate: apply migrations 016–023 to Neon in order, deploy, run the live acceptance checklist (contact, lesson request, tutor profile publish, payment proof via site and bot, cron delivery, uploads/access denial).
+2. Finish Phase 5 hardening (www redirect, error visibility, backup/restore test).
+3. Phase 6 bilingual agreement + refund text (needs cofounder-agreed terms).
+4. Class reminders + reschedule/cancel policy; recurring classes.
+5. Native Amharic review; then Phase 7.
+
 ## Progress
 
 - [x] **Phase 0 — local toolchain + safe config** (done 2026-12-08: Node 26.14.0 + Bun 1.4.5 installed, `bun install --frozen-lockfile`, `typecheck`/`verify` scripts added, 38 pre-existing type errors fixed, 9 duplicate Amharic i18n keys resolved, `.env` untracked with `.env.example` added, dead Supabase middleware removed, Workers + Node builds green, all pages smoke-tested)
 - [ ] Phase 1 — real contact + `support@` + notifications — **code complete, awaiting migration `019` on Neon + `DATABASE_URL` for end-to-end proof**: `database/019-support-and-notification-outbox.sql`, `src/lib/{notify,support.functions,support-email.server}.ts`, real `/contact` form with reference numbers, admin support inbox at `/admin?section=support`, signed inbound-reply endpoint, 11 new unit tests
 - [ ] Phase 2 — real booking flow — **code complete, awaiting migration `020` on Neon + `DATABASE_URL` for end-to-end proof**: `database/020-lesson-requests.sql`, three-step request sheet on `/tutors` (subject/level → days+time → contact), `LR-` references, 15-minute duplicate suppression, admin queue at `/admin?section=lesson-requests` with status transitions + audit events, bilingual admin and visitor notifications, 10 new unit tests
-- [ ] Phase 3 — tutor showcase + publishing workflow
-- [ ] Phase 4 — Telegram completion (4 slices)
-- [ ] Phase 5 — deployment hardening
+- [ ] Phase 3 — tutor showcase + publishing workflow — **code complete (066d3e3), awaiting migrations `021`/`022` on Neon + live acceptance**
+- [ ] Phase 4 — Telegram completion — **code complete (a427122): 15-min cron outbox sender, photo payment proofs to R2, admin replies to bot requests; awaiting migration `023`, cron deploy and live bot test**
+- [ ] Phase 5 — deployment hardening — **partial (fbfd7c1): admin email settings, DB-backed notification recipients; remaining: www redirect, origin lock, error visibility, Neon backup/restore test**
 - [ ] Phase 6 — agreement + refund policy text
 - [ ] Phase 7 — agent integrations
 
