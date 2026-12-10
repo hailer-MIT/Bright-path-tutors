@@ -43,6 +43,7 @@ const adminNav: NavItem[] = [
   { href: "/admin?section=applications", label: "Tutor applications", icon: ClipboardCheck },
   { href: "/admin?section=tutor-profiles", label: "Tutor profiles", icon: UserRound },
   { href: "/admin?section=email-alerts", label: "Email alerts", icon: Mail },
+  { href: "/admin?section=policies", label: "Policies", icon: FileText },
   { href: "/admin?section=lesson-requests", label: "Lesson requests", icon: BookOpen },
   { href: "/admin?section=support", label: "Support inbox", icon: MessageCircle },
   { href: "/admin?section=classes", label: "Class calendar", icon: CalendarDays },
