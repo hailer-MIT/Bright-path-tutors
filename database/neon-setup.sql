@@ -63,3 +63,4 @@ create index if not exists idx_bot_requests_open on bot_requests (status, create
 -- Also run database/022-tutor-profiles.sql before enabling the tutor showcase and review workflow.
 -- Also run database/023-telegram-payment-proofs.sql before enabling Telegram payment proofs.
 -- Also run database/024-policy-content.sql before using /admin?section=policies.
+-- Also run database/025-audit-log.sql before using /admin?section=audit-log.

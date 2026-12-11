@@ -95,6 +95,20 @@ export const reviewManualPayment = createServerFn({ method: "POST" })
     const result = await accountSql(q, [data.id, data.status, data.note, account.user.id]);
     if (!result.rows.length) throw new Error("This payment was already reviewed or could not be found.");
     const reviewed = result.rows[0];
+
+    // Audit log: admin reviewed payment request.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'payment_request',$5,null,'status_changed',$6,$7)",
+        [account.user.id, account.user.name, account.user.email, "admin",
+         String(data.id),
+         `Reviewed payment request: ${data.status}`,
+         JSON.stringify({ paymentId: data.id, newStatus: data.status, note: data.note, reviewerId: account.user.id })],
+      );
+    } catch {
+      // Audit log failure must not break the review.
+    }
+
     const { dispatchTelegramNotifications } = await import("./telegram-notifications.server");
     if (reviewed) await dispatchTelegramNotifications(String(reviewed["payer_id"])).catch(() => undefined);
     return { ok: true };

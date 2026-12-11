@@ -21,7 +21,22 @@ export const changePrivateApplication = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers, true);
-    const r = await accountSql("with changed as (update public.tutor_applications set status=$2 where id=$1 returning id,status), logged as (insert into public.tutor_application_reviews (application_id,reviewer_id,event_type,to_status) select id,$3,'status_changed',status from changed returning id) select changed.id from changed join logged on true", [data.id, data.status, account.user.id]); if (!r.rows.length) throw new Error("Application not found. Refresh the page."); return { ok: true };
+    const r = await accountSql("with changed as (update public.tutor_applications set status=$2 where id=$1 returning id,status), logged as (insert into public.tutor_application_reviews (application_id,reviewer_id,event_type,to_status) select id,$3,'status_changed',status from changed returning id) select changed.id from changed join logged on true", [data.id, data.status, account.user.id]); if (!r.rows.length) throw new Error("Application not found. Refresh the page.");
+
+    // Audit log: admin reviewed tutor application.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'tutor_application',$5,null,'status_changed',$6,$7)",
+        [account.user.id, account.user.name, account.user.email, "admin",
+         String(data.id),
+         `Reviewed tutor application: ${data.status}`,
+         JSON.stringify({ applicationId: data.id, newStatus: data.status, reviewerId: account.user.id })],
+      );
+    } catch {
+      // Audit log failure must not break the review.
+    }
+
+    return { ok: true };
   });
 export const linkApprovedTutorAccount = createServerFn({ method: "POST" })
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
@@ -30,6 +45,20 @@ export const linkApprovedTutorAccount = createServerFn({ method: "POST" })
     const admin = await requireAccount(getRequest().headers, true);
     const result = await accountSql("with candidate as (select a.id as application_id,u.id as user_id from public.tutor_applications a join public.bpt_user u on lower(u.email)=lower(a.email) where a.id=$1 and a.status='approved' and u.\"emailVerified\"=true), linked as (insert into public.bpt_tutor_accounts(user_id,application_id,active,linked_by,linked_at) select user_id,application_id,true,$2,now() from candidate on conflict(application_id) do update set active=true,linked_by=excluded.linked_by,linked_at=now() returning user_id), assigned as (insert into public.bpt_roles(user_id,role) select user_id,'tutor' from linked on conflict(user_id,role) do update set role=excluded.role returning user_id) select linked.user_id from linked join assigned using(user_id)", [data.id, admin.user.id]);
     if (!result.rows.length) throw new Error("To link a tutor, approve the application and require a verified account with the same email address.");
+
+    // Audit log: admin linked tutor account.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'tutor_account',$5,null,'linked',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, "admin",
+         String(data.id),
+         `Linked tutor account to application ${data.id}`,
+         JSON.stringify({ applicationId: data.id, tutorUserId: String((result.rows[0] as Record<string, unknown>)?.["user_id"]) })],
+      );
+    } catch {
+      // Audit log failure must not break the link.
+    }
+
     return { ok: true };
   });
 export const addPrivateApplicationNote = createServerFn({ method: "POST" })
@@ -37,14 +66,44 @@ export const addPrivateApplicationNote = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers, true);
-    const r = await accountSql("insert into public.tutor_application_reviews (application_id,reviewer_id,event_type,note) select id,$2,'note',$3 from public.tutor_applications where id=$1 returning id", [data.id, account.user.id, data.note]); if (!r.rows.length) throw new Error("Application not found. Refresh the page."); return { ok: true };
+    const r = await accountSql("insert into public.tutor_application_reviews (application_id,reviewer_id,event_type,note) select id,$2,'note',$3 from public.tutor_applications where id=$1 returning id", [data.id, account.user.id, data.note]); if (!r.rows.length) throw new Error("Application not found. Refresh the page.");
+
+    // Audit log: admin added application note.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'tutor_application',$5,null,'note',$6,$7)",
+        [account.user.id, account.user.name, account.user.email, "admin",
+         String(data.id),
+         `Added note to tutor application`,
+         JSON.stringify({ applicationId: data.id, note: data.note })],
+      );
+    } catch {
+      // Audit log failure must not break the note.
+    }
+
+    return { ok: true };
   });
 export const resolvePrivateRequest = createServerFn({ method: "POST" })
   .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server"); const { requireAccount } = await import("./accounts.server"); const { accountSql } = await import("./account-db.server");
-    await requireAccount(getRequest().headers, true);
-    const r = await accountSql("update public.bot_requests set status='resolved' where id=$1 returning id", [data.id]); if (!r.rows.length) throw new Error("Request not found. Refresh the page."); return { ok: true };
+    const admin = await requireAccount(getRequest().headers, true);
+    const r = await accountSql("update public.bot_requests set status='resolved' where id=$1 returning id", [data.id]); if (!r.rows.length) throw new Error("Request not found. Refresh the page.");
+
+    // Audit log: admin resolved Telegram request.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'bot_request',$5,null,'resolved',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, "admin",
+         String(data.id),
+         `Resolved Telegram bot request`,
+         JSON.stringify({ requestId: data.id })],
+      );
+    } catch {
+      // Audit log failure must not break the resolution.
+    }
+
+    return { ok: true };
   });
 
 /** Admin replies to a Telegram bot request. The reply is sent to the linked chat. */
@@ -94,6 +153,19 @@ export const replyToBotRequest = createServerFn({ method: "POST" })
       [data.id],
     );
 
+    // Audit log: admin replied to Telegram bot request.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'bot_request',$5,null,'sent',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, "admin",
+         String(data.id),
+         `Replied to Telegram bot request: ${label}`,
+         JSON.stringify({ requestId: data.id, chatId, kind: String(row["kind"]), bodyLength: data.body.length })],
+      );
+    } catch {
+      // Audit log failure must not break the reply.
+    }
+
     return { ok: true };
   });
 
@@ -106,5 +178,19 @@ export const reviewPrivateTestimonial = createServerFn({ method: "POST" })
     const admin = await requireAccount(getRequest().headers, true);
     const result = await accountSql("with changed as (update public.bpt_testimonials set status=$2,reviewer_id=$3,reviewed_at=now(),updated_at=now() where id=$1 and status='pending' returning id,status), logged as (insert into public.bpt_testimonial_reviews(testimonial_id,reviewer_id,status) select id,$3,status from changed returning testimonial_id) select changed.id from changed join logged on logged.testimonial_id=changed.id", [data.id, data.status, admin.user.id]);
     if (!result.rows.length) throw new Error("This testimonial was already reviewed or could not be found.");
+
+    // Audit log: admin reviewed testimonial.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'testimonial',$5,null,'status_changed',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, "admin",
+         String(data.id),
+         `Reviewed testimonial: ${data.status}`,
+         JSON.stringify({ testimonialId: data.id, newStatus: data.status, reviewerId: admin.user.id })],
+      );
+    } catch {
+      // Audit log failure must not break the review.
+    }
+
     return { ok: true };
   });

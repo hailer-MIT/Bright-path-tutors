@@ -48,6 +48,20 @@ export const createTutorProfileDraft = createServerFn({ method: "POST" })
         "insert into public.bpt_tutor_profile_audit(profile_id,actor_id,event_type,note) values($1,$2,'draft_created','Tutor revised their profile draft.')",
         [String(existingRow["id"]), userId],
       );
+
+      // Audit log: tutor revised their profile draft.
+      try {
+        await accountSql(
+          "select public.audit_log($1,$2,$3,$4,'tutor_profile',$5,null,'updated',$6,$7)",
+          [userId, account.user.name, account.user.email, account.roles.includes("tutor") ? "tutor" : null,
+           String(existingRow["id"]),
+           `Revised tutor profile draft`,
+           JSON.stringify({ subjects: data.subjects, gradeBand: data.gradeBand, priceEtb: data.priceEtb })],
+        );
+      } catch {
+        // Audit log failure must not break draft revision.
+      }
+
       return { ok: true, id: String(existingRow["id"]) };
     }
 
@@ -61,10 +75,20 @@ export const createTutorProfileDraft = createServerFn({ method: "POST" })
     const insertedRow = inserted.rows[0];
     if (!insertedRow) throw new Error("Profile draft could not be created.");
     const id = String(insertedRow["id"]);
-    await accountSql(
-      "insert into public.bpt_tutor_profile_audit(profile_id,actor_id,event_type,note) values($1,$2,'draft_created','Tutor created their profile draft.')",
-      [id, userId],
-    );
+
+    // Audit log: tutor created a new profile draft.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'tutor_profile',$5,null,'created',$6,$7)",
+        [userId, account.user.name, account.user.email, account.roles.includes("tutor") ? "tutor" : null,
+         String(id),
+         `Created tutor profile draft`,
+         JSON.stringify({ subjects: data.subjects, gradeBand: data.gradeBand, priceEtb: data.priceEtb })],
+      );
+    } catch {
+      // Audit log failure must not break draft creation.
+    }
+
     return { ok: true, id };
   });
 
@@ -95,6 +119,20 @@ export const submitTutorProfileForReview = createServerFn({ method: "POST" })
       "insert into public.bpt_tutor_profile_audit(profile_id,actor_id,event_type,note) values($1,$2,'submitted_for_review','Tutor submitted their profile for admin review.')",
       [data.id, userId],
     );
+
+    // Audit log: tutor submitted profile for review.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'tutor_profile',$5,null,'submitted_for_review',$6,$7)",
+        [userId, account.user.name, account.user.email, account.roles.includes("tutor") ? "tutor" : null,
+         String(data.id),
+         `Submitted tutor profile for admin review`,
+         JSON.stringify({ profileId: data.id })],
+      );
+    } catch {
+      // Audit log failure must not break submission.
+    }
+
     return { ok: true };
   });
 
@@ -286,5 +324,25 @@ export const reviewTutorProfile = createServerFn({ method: "POST" })
       "insert into public.bpt_tutor_profile_audit(profile_id,actor_id,event_type,note) values($1,$2,$3,$4)",
       [data.id, adminUserId, eventType, note],
     );
+
+    // Audit log: admin reviewed tutor profile.
+    try {
+      const actionLabels: Record<string, string> = {
+        approve: "approved",
+        reject: "rejected",
+        suspend: "suspended",
+        reactivate: "reactivated",
+      };
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'tutor_profile',$5,null,$6,$7,$8)",
+        [adminUserId, admin.user.name, admin.user.email, "admin",
+         String(data.id), eventType,
+         `${actionLabels[data.decision] ?? data.decision} tutor profile. Verification: degree=${data.degreeVerified}, experience=${data.experienceVerified}, references=${data.referencesVerified}, background=${data.backgroundVerified}.`,
+         JSON.stringify({ decision: data.decision, degreeVerified: data.degreeVerified, experienceVerified: data.experienceVerified, referencesVerified: data.referencesVerified, backgroundVerified: data.backgroundVerified, note: data.note, expiresInDays: data.expiresInDays })],
+      );
+    } catch {
+      // Audit log failure must not break the review.
+    }
+
     return { ok: true };
   });

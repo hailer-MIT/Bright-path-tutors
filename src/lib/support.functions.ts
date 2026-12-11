@@ -55,6 +55,19 @@ export const submitSupportMessage = createServerFn({ method: "POST" })
     const ticket = inserted.rows[0];
     if (!ticket) throw new Error("Your message could not be saved. Please try again.");
 
+    // Audit log: visitor submitted a support ticket.
+    try {
+      const { accountSql } = await import("./account-db.server");
+      await accountSql(
+        "select public.audit_log(null,$1,$2,null,'support_ticket',$3,$4,'created',$5,$6)",
+        [data.name, data.email, String(ticket["id"]), String(ticket["reference"]),
+         `New support ticket "${data.subject}" from contact form`,
+         JSON.stringify({ source: data.source, locale: data.locale, ipHash })],
+      );
+    } catch {
+      // Audit log failure must not break the ticket submission.
+    }
+
     // Alerts are queued after the message is safely stored: a mail outage must never
     // make a visitor's message disappear or show them a false failure.
     try {
@@ -172,6 +185,20 @@ export const replyToSupportTicket = createServerFn({ method: "POST" })
     const row = saved.rows[0];
     if (!row) throw new Error("This ticket was not found.");
 
+    // Audit log: admin replied to support ticket.
+    try {
+      const { accountSql } = await import("./account-db.server");
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'support_ticket',$5,$6,'sent',$7,$8)",
+        [admin.user.id, admin.user.name, admin.user.email, admin.roles.includes("admin") ? "admin" : null,
+         String(row["id"]), String(row["reference"]),
+         `Replied to support ticket "${row["reference"]}"`,
+         JSON.stringify({ internal: data.internal, bodyLength: data.body.length })],
+      );
+    } catch {
+      // Audit log failure must not break the reply.
+    }
+
     if (!data.internal) {
       try {
         const { queueNotification } = await import("./notify.server");
@@ -208,5 +235,20 @@ export const setSupportTicketStatus = createServerFn({ method: "POST" })
       [data.id, data.status, admin.user.id, `Status changed to ${data.status}.`],
     );
     if (!result.rows.length) throw new Error("This ticket was not found.");
+
+    // Audit log: admin changed ticket status.
+    try {
+      const { accountSql } = await import("./account-db.server");
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'support_ticket',$5,null,'status_changed',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, admin.roles.includes("admin") ? "admin" : null,
+         String(data.id),
+         `Changed support ticket status to ${data.status}`,
+         JSON.stringify({ newStatus: data.status })],
+      );
+    } catch {
+      // Audit log failure must not break the status change.
+    }
+
     return { ok: true };
   });

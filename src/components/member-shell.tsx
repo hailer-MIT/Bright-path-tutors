@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, Mail, MessageCircle, Settings2, Star, UserRound, Users, FolderOpen, Menu, X } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, Mail, MessageCircle, Settings2, Star, UserRound, Users, FolderOpen, Menu, X } from "lucide-react";
 import { useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { Logo, LanguageSwitch, ProfileMenu } from "@/components/site-chrome";
@@ -40,6 +40,7 @@ const tutorNav: NavItem[] = [
 
 const adminNav: NavItem[] = [
   { href: "/admin?section=overview", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin?section=audit-log", label: "Audit log", icon: Activity },
   { href: "/admin?section=applications", label: "Tutor applications", icon: ClipboardCheck },
   { href: "/admin?section=tutor-profiles", label: "Tutor profiles", icon: UserRound },
   { href: "/admin?section=email-alerts", label: "Email alerts", icon: Mail },

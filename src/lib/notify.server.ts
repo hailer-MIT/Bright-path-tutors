@@ -170,6 +170,11 @@ export const listAdminNotificationEmails = createServerFn({ method: "GET" })
 export const addAdminNotificationEmail = createServerFn({ method: "POST" })
   .validator((d) => z.object({ email: z.string().trim().toLowerCase().max(254) }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true } | { error: string }> => {
+    const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    const admin = await requireAccount(getRequest().headers, true);
+
     const normalized = data.email;
     if (!EMAIL_RE.test(normalized)) return { error: "Enter a valid email address." };
     try {
@@ -177,6 +182,20 @@ export const addAdminNotificationEmail = createServerFn({ method: "POST" })
         "insert into public.bpt_admin_notification_emails(email, is_locked) values($1, false) on conflict (email) do nothing",
         [normalized],
       );
+
+      // Audit log: admin added notification email.
+      try {
+        await accountSql(
+          "select public.audit_log($1,$2,$3,$4,'admin_email',$5,null,'created',$6,$7)",
+          [admin.user.id, admin.user.name, admin.user.email, "admin",
+           null,
+           `Added admin notification email: ${normalized}`,
+           JSON.stringify({ email: normalized })],
+        );
+      } catch {
+        // Audit log failure must not break the add.
+      }
+
       return { ok: true };
     } catch {
       return { error: "Could not add this email address." };
@@ -187,12 +206,31 @@ export const addAdminNotificationEmail = createServerFn({ method: "POST" })
 export const removeAdminNotificationEmail = createServerFn({ method: "POST" })
   .validator((d) => z.object({ email: z.string().trim().toLowerCase().max(254) }).parse(d))
   .handler(async ({ data }): Promise<{ ok: true } | { error: string }> => {
+    const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    const admin = await requireAccount(getRequest().headers, true);
+
     const normalized = data.email;
     const result = await accountSql(
       "delete from public.bpt_admin_notification_emails where email=$1 and is_locked=false returning email",
       [normalized],
     );
     if (!result.rows.length) return { error: "This email cannot be removed." };
+
+    // Audit log: admin removed notification email.
+    try {
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'admin_email',$5,null,'deleted',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, "admin",
+         null,
+           `Removed admin notification email: ${normalized}`,
+           JSON.stringify({ email: normalized })],
+      );
+    } catch {
+      // Audit log failure must not break the removal.
+    }
+
     return { ok: true };
   });
 

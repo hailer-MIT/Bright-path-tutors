@@ -77,6 +77,19 @@ export const createLessonRequest = createServerFn({ method: "POST" })
     const row = saved.rows[0];
     if (!row) throw new Error("Your request could not be saved. Please try again, or message us on Telegram.");
 
+    // Audit log: visitor submitted a lesson request.
+    try {
+      const { accountSql } = await import("./account-db.server");
+      await accountSql(
+        "select public.audit_log(null,$1,$2,null,'lesson_request',$3,$4,'created',$5,$6)",
+        [data.requesterName, data.email, String(row["id"]), String(row["reference"]),
+         `New lesson request for ${data.subject}${data.level ? ` (${data.level})` : ""}`,
+         JSON.stringify({ tutorName: data.tutorName, days: data.days, timeBand: data.timeBand, source: data.source, ipHash })],
+      );
+    } catch {
+      // Audit log failure must not break the request submission.
+    }
+
     const requestId = String(row["id"]);
     const savedReference = String(row["reference"]);
     const payload = {
@@ -175,5 +188,20 @@ export const updateLessonRequest = createServerFn({ method: "POST" })
       [data.id, data.status, data.note, admin.user.id],
     );
     if (!result.rows.length) throw new Error("This request was not found.");
+
+    // Audit log: admin changed lesson request status.
+    try {
+      const { accountSql } = await import("./account-db.server");
+      await accountSql(
+        "select public.audit_log($1,$2,$3,$4,'lesson_request',$5,null,'status_changed',$6,$7)",
+        [admin.user.id, admin.user.name, admin.user.email, "admin",
+         String(data.id),
+         `Changed lesson request status to ${data.status}`,
+         JSON.stringify({ newStatus: data.status, note: data.note })],
+      );
+    } catch {
+      // Audit log failure must not break the status change.
+    }
+
     return { ok: true };
   });
