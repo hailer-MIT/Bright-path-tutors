@@ -2,9 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { containsPolicyPlaceholders } from "./policy-content";
 
-type DocKey = "agreement" | "refund_policy";
+type DocKey = "agreement" | "privacy_policy" | "refund_policy";
 
-const DOC_KEYS: DocKey[] = ["agreement", "refund_policy"];
+const DOC_KEYS: DocKey[] = ["agreement", "privacy_policy", "refund_policy"];
 const LOCALES = ["en", "am"] as const;
 
 type PolicyDoc = {
@@ -45,6 +45,38 @@ export const getActivePolicyDocument = createServerFn({ method: "GET" })
       updatedBy: row["updated_by"] ? String(row["updated_by"]) : null,
       updatedAt: String(row["updated_at"]),
     };
+  });
+
+/** Public checkout set; returns nothing unless all three reviewed docs are active for this locale. */
+export const getRequiredPolicyDocuments = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ locale: z.enum(LOCALES).default("en") }).parse(d))
+  .handler(async ({ data }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    const { accountSql } = await import("./account-db.server");
+    setResponseHeader("Cache-Control", "public, max-age=60");
+    const result = await accountSql(
+      `select id,doc_key,locale,version,title,body_md
+         from public.bpt_policy_documents
+        where locale=$1 and is_active=true and doc_key = any($2::text[])
+        order by doc_key,version desc`,
+      [data.locale, DOC_KEYS],
+    );
+    const latest = new Map<string, (typeof result.rows)[number]>();
+    for (const row of result.rows) {
+      const key = String(row["doc_key"]);
+      if (!latest.has(key)) latest.set(key, row);
+    }
+    if (DOC_KEYS.some((key) => !latest.has(key))) return [];
+    const docs = DOC_KEYS.map((key) => latest.get(key)!);
+    if (docs.some((row) => containsPolicyPlaceholders(String(row["body_md"] ?? "")))) return [];
+    return docs.map((row) => ({
+      id: String(row["id"]),
+      docKey: String(row["doc_key"]) as DocKey,
+      locale: String(row["locale"]),
+      version: Number(row["version"]),
+      title: String(row["title"]),
+      bodyMd: String(row["body_md"]),
+    }));
   });
 
 /** Public: list of all active policies (keys/locales) available for enrolment. */
@@ -122,6 +154,20 @@ export const createPolicyVersion = createServerFn({ method: "POST" })
       [data.docKey, data.locale, version, data.title, data.bodyMd, admin.user.id],
     );
     return { ok: true, version };
+  });
+
+/** Admin: edit an unpublished draft in place. Published policy versions stay immutable. */
+export const updatePolicyDraft = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ id: z.string().uuid(), title: z.string().trim().min(1).max(200), bodyMd: z.string().trim().min(1).max(20000) }).parse(d))
+  .handler(async ({ data }): Promise<{ ok: true }> => {
+    const admin = await requireAdmin();
+    const { accountSql } = await import("./account-db.server");
+    const result = await accountSql(
+      "update public.bpt_policy_documents set title=$2,body_md=$3,updated_by=$4,updated_at=now() where id=$1 and is_active=false returning id",
+      [data.id, data.title, data.bodyMd, admin.user.id],
+    );
+    if (!result.rows.length) throw new Error("Only an unpublished draft can be edited.");
+    return { ok: true };
   });
 
 /** Admin: publish (activate) a policy version. Deactivates all other versions for that key+locale. */

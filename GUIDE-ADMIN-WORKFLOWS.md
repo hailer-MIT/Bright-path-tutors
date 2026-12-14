@@ -16,7 +16,7 @@ If the page reports that access or data is unavailable, check the verified accou
 
 **Where:** `/admin?section=policies` (sidebar: **Policies**).
 
-The policy editor stores versioned English and Amharic drafts. Drafts are not the same as published terms. Parents are intended to see the active policy during enrolment and accept the specific version. Before publishing, replace placeholders such as `[AMOUNT]` and `[X%]`, check that English and Amharic agree, and have the business owner review prices, cancellation windows, refunds, no-shows and dispute handling.
+The policy editor stores editable, versioned English and Amharic drafts for **Terms of Service**, **Privacy Notice**, and **Payment and Refund Policy**. Select **Edit draft** to change an unpublished version; published versions remain immutable. Parents see the active versions for their selected language in the plan payment flow and must accept them. Each accepted document version and its text is saved with the payment request. Before publishing, replace placeholders, verify all operational claims, confirm English and Amharic agree, and have the business owner review the terms. The seeded Amharic drafts intentionally require a qualified translation and review.
 
 ### Starter draft: Service Agreement
 
@@ -26,7 +26,7 @@ The policy editor stores versioned English and Amharic drafts. Drafts are not th
 
 > A parent may request a schedule change at least [NOTICE PERIOD] before a class. A late cancellation or missed class is handled as follows: [RULE]. If Raey Tutors or the assigned tutor cancels, the family may choose a replacement time or [REMEDY]. Refund eligibility for unused sessions is [RULE/PERCENTAGE]; sessions already delivered are [RULE]. Approved refunds are sent to [ORIGINAL PAYMENT METHOD/PROCESS] within [PROCESSING TIME]. Payment proof is reviewed by an administrator; submitting proof does not itself activate a plan. Questions or disputes can be sent to [SUPPORT CONTACT]. This draft is not ready to publish until all bracketed terms are agreed and the Amharic version has been reviewed.
 
-These are operational content drafts, not final legal advice or agreed commercial terms. The editor’s publish action is what makes a version active; do not publish with placeholders.
+The initial drafts are in the admin editor and include placeholders where business facts or approved terms are missing. They are operational starting points, not final legal advice or agreed commercial terms. The editor’s publish action makes a version active; the system blocks publication with placeholders and blocks payment enablement until all three policy types are published in both languages.
 
 ## Lesson requests: preview and full flow
 
@@ -48,9 +48,9 @@ Class times display an explicit GMT offset; the admin scheduler uses “GMT+3 (A
 
 **Where:** `/admin?section=billing` (sidebar: **Billing settings**).
 
-This page stores manual-payment settings, bilingual agreement/refund text, activation behavior, and payment destinations such as Telebirr or CBE Birr. Public pricing/plan details are managed separately at `/admin?section=plans`; the parent’s payment flow is under `/account?section=payments`.
+This page stores the manual-payment enable switch, activation behavior, and payment destinations such as Telebirr or CBE Birr. Edit the Terms of Service, Privacy Notice and Payment and Refund Policy under `/admin?section=policies`. Public pricing/plan details are managed separately at `/admin?section=plans`; the parent’s payment flow is under `/account?section=payments`.
 
-Saving incomplete settings does not enable payment collection. The server requires complete bilingual terms without bracketed placeholders, valid plan prices/durations/session allowances, activation-on-approval configuration, and at least one active destination before manual payments can be enabled. The versioned policy editor also blocks publishing a document while bracketed draft placeholders remain. The parent checkout displays the saved agreement/refund text and version, requires acceptance, and snapshots the terms with the payment request. Never put real account numbers into a public demo or share them in chat.
+Saving incomplete settings does not enable payment collection. The server requires valid plan prices/durations/session allowances, activation-on-approval configuration, at least one active destination, and reviewed active versions of all three policy documents in English and Amharic. Parent checkout displays the current policy texts and versions, requires acceptance, and snapshots the accepted versions with the payment request. Never put real account numbers into a public demo or share them in chat.
 
 ## Payment review: safe end-to-end test
 
@@ -68,15 +68,16 @@ Do not create a false receipt or approve an unpaid production request. If no sta
 
 ## Telegram requests and bot users
 
-**Requests:** `/admin?section=requests` (sidebar: **Telegram requests**). Existing request rows show the sender label, request text, date/status and available reply/resolve controls. A resolved request may currently lose the visible reply text; persistent reply history and a searchable table are planned in `plan123.md` Module D.
+**Requests:** `/admin?section=requests` (sidebar: **Telegram requests**). The responsive searchable/filterable table keeps a timestamped reply history under each request after resolution. A reply is saved as pending before Telegram is contacted; if delivery or status recording fails, inspect the saved history and Telegram chat before retrying to avoid duplicate replies.
 
 To exercise the current flow, message the configured production bot only if you intend to create a real request for the admin team. For a test, use a test bot/environment connected to a non-production database. The admin reply is sent to the linked Telegram chat when one is available. The improved reply will quote the original request and remain visible in the dashboard after resolution; that enhancement is not yet implemented.
 
-The requested separate Telegram-user directory is also planned, not currently available as a distinct page. Usernames, linked account email, and verified phone numbers must only be displayed to authorized admins. The app should show unavailable when a field was not collected; it must not guess a user’s phone number.
+The separate Telegram-user directory is available to verified admins. It shows available Telegram identity and linked account email; a phone is shown only when verified and stored. It never guesses a user’s phone number.
 
 ## Current status versus planned work
 
-- Existing routes/components include policy editing, lesson-request queue, admin class scheduling, billing settings, payment review, Telegram request handling and Telegram account linking.
+- The copied checkout contains the A–G work and these follow-up policy/payment and Telegram reply changes; apply `database/027-versioned-policy-acceptance.sql` before using versioned policy acceptance. `database/026-telegram-request-replies.sql` is required for Telegram reply history.
+- TypeScript and the Cloudflare Worker build pass in the local checkout. The full Vitest suite passed on the final run (13 files, 59 tests).
 - Live data availability depends on the verified session, migrations, database and deployment configuration.
 - The Telegram request table/reply history, separate Telegram-user page, sidebar count badges, role overview metric cards, consistent GMT labels, and dark-mode flash fix are implementation items in `plan123.md`.
 - Course catalog management and adding future courses are planned separately. The requested fixed subject list is Module C; admin-managed courses are Module H.

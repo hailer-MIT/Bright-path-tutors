@@ -15,13 +15,14 @@ import {
   listPolicyVersions,
   publishPolicyVersion,
   archivePolicyVersion,
+  updatePolicyDraft,
 } from "@/lib/policy.functions";
 
-type DocKey = "agreement" | "refund_policy";
+type DocKey = "agreement" | "privacy_policy" | "refund_policy";
 
-const DOC_KEYS: DocKey[] = ["agreement", "refund_policy"];
+const DOC_KEYS: DocKey[] = ["agreement", "privacy_policy", "refund_policy"];
 
-const DOC_KEY_LABEL: Record<DocKey, string> = { agreement: "Service Agreement", refund_policy: "Refund Policy" };
+const DOC_KEY_LABEL: Record<DocKey, string> = { agreement: "Terms of Service", privacy_policy: "Privacy Notice", refund_policy: "Payment and Refund Policy" };
 
 export function AdminPolicies() {
   const { t } = useLang();
@@ -29,6 +30,7 @@ export function AdminPolicies() {
   const createVersion = useServerFn(createPolicyVersion);
   const publishVersion = useServerFn(publishPolicyVersion);
   const archiveVersion = useServerFn(archivePolicyVersion);
+  const updateDraft = useServerFn(updatePolicyDraft);
   const getActive = useServerFn(getActivePolicyDocument);
 
   const [docKey, setDocKey] = useState<DocKey>("agreement");
@@ -38,6 +40,9 @@ export function AdminPolicies() {
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editBody, setEditBody] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -91,6 +96,21 @@ export function AdminPolicies() {
       toast.error(cause instanceof Error ? cause.message : t("Could not archive."));
     } finally {
       setBusyIds((current) => { const next = new Set(current); next.delete(id); return next; });
+    }
+  }
+
+  async function handleSaveEdit() {
+    if (!editing || !editTitle.trim() || !editBody.trim()) return;
+    setBusyIds((current) => new Set([...current, editing]));
+    try {
+      await updateDraft({ data: { id: editing, title: editTitle, bodyMd: editBody } });
+      toast.success(t("Draft saved."));
+      setEditing(null); setEditTitle(""); setEditBody("");
+      await refresh();
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : t("Could not save draft."));
+    } finally {
+      setBusyIds((current) => { const next = new Set(current); next.delete(editing); return next; });
     }
   }
 
@@ -197,6 +217,7 @@ export function AdminPolicies() {
                   </td>
                   <td className="py-4 text-xs text-muted-foreground">{new Date(v.updatedAt).toLocaleDateString()}</td>
                   <td className="py-4 text-right">
+                    {!v.isActive && <Button variant="ghost" size="sm" onClick={() => { setEditing(v.id); setEditTitle(v.title); setEditBody(v.bodyMd); }}>{t("Edit draft")}</Button>}
                     {!v.isActive && (
                       <Button size="sm" disabled={busyIds.has(v.id) || containsPolicyPlaceholders(v.bodyMd)} onClick={() => void handlePublish(v.id)}>
                         {t(containsPolicyPlaceholders(v.bodyMd) ? "Complete placeholders" : "Publish")}
@@ -214,6 +235,13 @@ export function AdminPolicies() {
           </table>
         )}
       </div>
+
+      {editing && <div className="mt-5 space-y-3 rounded-xl border bg-card p-5">
+        <h3 className="font-semibold">{t("Edit draft version")}</h3>
+        <Input aria-label={t("Draft title")} value={editTitle} onChange={(event) => setEditTitle(event.target.value)} maxLength={200} />
+        <Textarea aria-label={t("Draft body (Markdown)")} rows={12} value={editBody} onChange={(event) => setEditBody(event.target.value)} maxLength={20000} />
+        <div className="flex gap-2"><Button disabled={busyIds.has(editing) || !editTitle.trim() || !editBody.trim()} onClick={() => void handleSaveEdit()}>{t("Save draft")}</Button><Button variant="outline" onClick={() => setEditing(null)}>{t("Cancel")}</Button></div>
+      </div>}
 
       <p className="mt-4 text-xs text-muted-foreground">
         {t("Published versions are shown to parents at enrolment with an explicit accept checkbox. [AMOUNT] and [X%] remain placeholders until you finalise commercial terms.")}

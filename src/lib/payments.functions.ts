@@ -8,23 +8,20 @@ export const getPaymentCenter = createServerFn({ method: "GET" }).handler(async 
   const { accountSql } = await import("./account-db.server");
   const account = await requireAccount(getRequest().headers);
   setResponseHeader("Cache-Control", "private, no-store");
-  const [settings, destinations, payments] = await Promise.all([
+  const [settings, destinations, payments, publishedPolicies] = await Promise.all([
     accountSql("select agreement_version,agreement_text,agreement_text_am,refund_policy,refund_policy_am,activation_after_approval,enabled from public.bpt_billing_settings where id=1"),
     accountSql("select id,provider,account_label,account_number from public.payment_destinations where active=true order by sort,id"),
     accountSql("select p.id,p.reference,p.amount_etb,p.status,p.review_note,p.created_at,p.reviewed_at,p.plan_snapshot,p.destination_snapshot,s.starts_at,s.ends_at,coalesce(u.name,c.name,'Student') as learner_name from public.bpt_payment_requests p left join public.bpt_user u on u.id=p.student_id left join public.bpt_managed_children c on c.id=p.managed_child_id left join public.bpt_subscriptions s on s.payment_request_id=p.id where p.payer_id=$1 or p.student_id=$1 or exists(select 1 from public.bpt_family_relationships r where r.parent_id=$1 and r.student_id=p.student_id and r.status='accepted') or exists(select 1 from public.bpt_managed_children c2 where c2.id=p.managed_child_id and c2.parent_id=$1) order by p.created_at desc limit 50", [account.user.id]),
+    accountSql("select distinct on (doc_key,locale) doc_key,locale,body_md from public.bpt_policy_documents where is_active=true and doc_key=any($1::text[]) order by doc_key,locale,version desc", [["agreement", "privacy_policy", "refund_policy"]]),
   ]);
   const s = settings.rows[0];
-  const terms = [s?.["agreement_text"], s?.["agreement_text_am"], s?.["refund_policy"], s?.["refund_policy_am"]].map((value) => String(value ?? ""));
-  const enabled = Boolean(s?.["enabled"] && s?.["activation_after_approval"] && terms.every((text) => text.length > 0 && !containsPolicyPlaceholders(text)));
+  const requiredKeys = ["agreement", "privacy_policy", "refund_policy"];
+  const policiesReady = ["en", "am"].every((locale) => requiredKeys.every((key) => publishedPolicies.rows.some((row) => row["locale"] === locale && row["doc_key"] === key && !containsPolicyPlaceholders(String(row["body_md"] ?? "")))));
+  const enabled = Boolean(s?.["enabled"] && s?.["activation_after_approval"] && policiesReady);
   return {
     accountId: account.user.id,
     isStudent: account.roles.includes("student"),
     enabled,
-    agreementVersion: String(s?.["agreement_version"] ?? ""),
-    agreementText: String(s?.["agreement_text"] ?? ""),
-    agreementTextAm: String(s?.["agreement_text_am"] ?? ""),
-    refundPolicy: String(s?.["refund_policy"] ?? ""),
-    refundPolicyAm: String(s?.["refund_policy_am"] ?? ""),
     destinations: enabled ? destinations.rows.map((r) => ({ id: String(r["id"]), provider: r["provider"] === "cbe_birr" ? "CBE Birr" : "Telebirr", accountLabel: String(r["account_label"]), accountNumber: String(r["account_number"]) })) : [],
     payments: payments.rows.map((r) => ({ id: String(r["id"]), reference: String(r["reference"]), amount: Number(r["amount_etb"]), status: String(r["status"]), note: String(r["review_note"] ?? ""), createdAt: String(r["created_at"]), reviewedAt: r["reviewed_at"] ? String(r["reviewed_at"]) : "", startsAt: r["starts_at"] ? String(r["starts_at"]) : "", endsAt: r["ends_at"] ? String(r["ends_at"]) : "", learner: String(r["learner_name"]), plan: String((r["plan_snapshot"] as Record<string, unknown> | null)?.["name"] ?? "Plan"), destination: String((r["destination_snapshot"] as Record<string, unknown> | null)?.["accountLabel"] ?? "") })),
   };
@@ -33,7 +30,7 @@ export const getPaymentCenter = createServerFn({ method: "GET" }).handler(async 
 export const submitManualPayment = createServerFn({ method: "POST" })
   .validator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid payment form.");
-    const allowed = new Set(["planId", "destinationId", "learnerKind", "learnerId", "language", "accepted", "proof"]);
+    const allowed = new Set(["planId", "destinationId", "learnerKind", "learnerId", "language", "acceptedPolicies", "acceptedPoliciesCheck", "proof"]);
     for (const [key, value] of d.entries()) if (!allowed.has(key) || (value instanceof File && key !== "proof")) throw new Error("Invalid payment form.");
     const proof = d.get("proof");
     if (!(proof instanceof File) || proof.size < 1 || proof.size > 5 * 1024 * 1024) throw new Error("Attach one payment screenshot or PDF no larger than 5 MB.");
@@ -43,7 +40,8 @@ export const submitManualPayment = createServerFn({ method: "POST" })
       learnerKind: z.enum(["student", "managed_child"]).parse(d.get("learnerKind")),
       learnerId: z.string().uuid().parse(d.get("learnerId")),
       language: z.enum(["en", "am"]).parse(d.get("language")),
-      accepted: d.get("accepted") === "on",
+      acceptedPoliciesCheck: d.get("acceptedPoliciesCheck") === "on",
+      acceptedPolicies: z.array(z.string().uuid()).length(3).parse(JSON.parse(String(d.get("acceptedPolicies") ?? "[]"))),
       proof,
     };
   })
@@ -53,7 +51,17 @@ export const submitManualPayment = createServerFn({ method: "POST" })
     const { accountSql } = await import("./account-db.server");
     const account = await requireAccount(getRequest().headers);
     if (!account.roles.includes("parent") && !account.roles.includes("student")) throw new Error("Family or student account required.");
-    if (!data.accepted) throw new Error("Accept the plan and refund terms before continuing.");
+    if (!data.acceptedPoliciesCheck) throw new Error("Accept the current policy documents before continuing.");
+    const policyDocs = await accountSql(
+      `select id,doc_key,locale,version,title,body_md
+         from public.bpt_policy_documents
+        where id = any($1::uuid[]) and locale=$2 and is_active=true`,
+      [data.acceptedPolicies, data.language],
+    );
+    const requiredPolicyKeys = ["agreement", "privacy_policy", "refund_policy"];
+    if (policyDocs.rows.length !== requiredPolicyKeys.length || requiredPolicyKeys.some((key) => !policyDocs.rows.some((row) => row["doc_key"] === key)) || policyDocs.rows.some((row) => containsPolicyPlaceholders(String(row["body_md"] ?? "")))) {
+      throw new Error("Review and accept the current Terms of Service, Privacy Notice and Payment and Refund Policy before continuing.");
+    }
     if (data.learnerKind === "student" && !account.roles.includes("student") && !account.roles.includes("parent")) throw new Error("Student access required.");
     if (data.learnerKind === "managed_child" && !account.roles.includes("parent")) throw new Error("Parent access required.");
     const { listPlans } = await import("./plans.functions");
@@ -74,8 +82,12 @@ export const submitManualPayment = createServerFn({ method: "POST" })
     await bucket.put(proofKey, bytes, { httpMetadata: { contentType: data.proof.type } });
     const reference = `RAEY-${crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase()}`;
     const planSnapshot = { id: plan.id, name: plan.name, price_etb: plan.price_etb, period: plan.period, duration_days: plan.duration_days, sessions_included: plan.sessions_included, summary: plan.summary, features: plan.features, permissions: plan.permissions };
-    const q = "insert into public.bpt_payment_requests (id,payer_id,student_id,managed_child_id,plan_id,plan_snapshot,amount_etb,agreement_version,agreement_snapshot,agreement_language,refund_snapshot,destination_snapshot,reference,proof_key,proof_name,proof_size,proof_type) select $1,$2,case when $3='student' then $4::uuid else null end,case when $3='managed_child' then $4::uuid else null end,p.id,$5::jsonb,p.price_etb,s.agreement_version,case when $6='am' then s.agreement_text_am else s.agreement_text end,$6,case when $6='am' then s.refund_policy_am else s.refund_policy end,jsonb_build_object('provider',d.provider,'accountLabel',d.account_label,'accountNumber',d.account_number),$7,$8,$9,$10,$11 from public.subscription_plans p cross join public.bpt_billing_settings s join public.payment_destinations d on d.id=$12 and d.active=true where p.id=$13 and s.id=1 and s.enabled=true and s.activation_after_approval=true and p.price_etb>0 and p.duration_days=$14 and length(trim(s.agreement_version))>0 and length(trim(s.agreement_text))>0 and length(trim(s.agreement_text_am))>0 and length(trim(s.refund_policy))>0 and length(trim(s.refund_policy_am))>0 and position('[' in s.agreement_text)=0 and position(']' in s.agreement_text)=0 and position('[' in s.agreement_text_am)=0 and position(']' in s.agreement_text_am)=0 and position('[' in s.refund_policy)=0 and position(']' in s.refund_policy)=0 and position('[' in s.refund_policy_am)=0 and position(']' in s.refund_policy_am)=0 and (($3='student' and exists(select 1 from public.bpt_roles where user_id=$4 and role='student') and ($2=$4 or exists(select 1 from public.bpt_family_relationships where parent_id=$2 and student_id=$4 and status='accepted'))) or ($3='managed_child' and exists(select 1 from public.bpt_managed_children where id=$4 and parent_id=$2 and active=true))) and not exists(select 1 from public.bpt_subscriptions x where x.status='active' and x.ends_at>now() and (($3='student' and x.student_id=$4) or ($3='managed_child' and x.managed_child_id=$4))) and not exists(select 1 from public.bpt_payment_requests x where x.status='pending' and x.plan_id=$13 and (($3='student' and x.student_id=$4) or ($3='managed_child' and x.managed_child_id=$4))) and (select count(*) from public.bpt_payment_requests where payer_id=$2 and status='pending')<3 returning id,reference";
-    const result = await accountSql(q, [id, account.user.id, data.learnerKind, data.learnerId, JSON.stringify(planSnapshot), data.language, reference, proofKey, data.proof.name.slice(0, 120), data.proof.size, data.proof.type, data.destinationId, data.planId, plan.duration_days]);
+    const acceptedPolicySnapshots = policyDocs.rows.map((row) => ({ id: String(row["id"]), docKey: String(row["doc_key"]), locale: String(row["locale"]), version: Number(row["version"]), title: String(row["title"]), body: String(row["body_md"]) }));
+    const agreementPolicy = acceptedPolicySnapshots.find((policy) => policy.docKey === "agreement");
+    const refundPolicy = acceptedPolicySnapshots.find((policy) => policy.docKey === "refund_policy");
+    if (!agreementPolicy || !refundPolicy) throw new Error("Required accepted policy versions are missing.");
+    const q = "insert into public.bpt_payment_requests (id,payer_id,student_id,managed_child_id,plan_id,plan_snapshot,amount_etb,agreement_version,agreement_snapshot,agreement_language,refund_snapshot,destination_snapshot,accepted_policy_snapshots,reference,proof_key,proof_name,proof_size,proof_type) select $1,$2,case when $3='student' then $4::uuid else null end,case when $3='managed_child' then $4::uuid else null end,p.id,$5::jsonb,p.price_etb,$16,$17,$6,$18,jsonb_build_object('provider',d.provider,'accountLabel',d.account_label,'accountNumber',d.account_number),$15::jsonb,$7,$8,$9,$10,$11 from public.subscription_plans p cross join public.bpt_billing_settings s join public.payment_destinations d on d.id=$12 and d.active=true where p.id=$13 and s.id=1 and s.enabled=true and s.activation_after_approval=true and p.price_etb>0 and p.duration_days=$14 and (($3='student' and exists(select 1 from public.bpt_roles where user_id=$4 and role='student') and ($2=$4 or exists(select 1 from public.bpt_family_relationships where parent_id=$2 and student_id=$4 and status='accepted'))) or ($3='managed_child' and exists(select 1 from public.bpt_managed_children where id=$4 and parent_id=$2 and active=true))) and not exists(select 1 from public.bpt_subscriptions x where x.status='active' and x.ends_at>now() and (($3='student' and x.student_id=$4) or ($3='managed_child' and x.managed_child_id=$4))) and not exists(select 1 from public.bpt_payment_requests x where x.status='pending' and x.plan_id=$13 and (($3='student' and x.student_id=$4) or ($3='managed_child' and x.managed_child_id=$4))) and (select count(*) from public.bpt_payment_requests where payer_id=$2 and status='pending')<3 returning id,reference";
+    const result = await accountSql(q, [id, account.user.id, data.learnerKind, data.learnerId, JSON.stringify(planSnapshot), data.language, reference, proofKey, data.proof.name.slice(0, 120), data.proof.size, data.proof.type, data.destinationId, data.planId, plan.duration_days, JSON.stringify(acceptedPolicySnapshots), `v${agreementPolicy.version}`, agreementPolicy.body, refundPolicy.body]);
     if (!result.rows.length) {
       if (bucket.delete) await Promise.resolve(bucket.delete(proofKey)).catch(() => undefined);
       throw new Error("Payments are not enabled for this account, plan, learner or destination. Refresh and check your selections.");
