@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { T, useLang } from "@/lib/i18n";
 import { listAuditLogs, getAuditLogDetail, getAuditLogFilters } from "@/lib/audit-log.functions";
 
-type AuditLogRow = Awaited<ReturnType<typeof listAuditLogs>>["rows"][number];
+type AuditLogRow = any;
 
 const ACTION_ICONS: Record<string, typeof Activity> = {
   created: User,
@@ -73,7 +73,7 @@ export function AuditLogTable() {
   }>({ objectTypes: [], actions: [], actors: [] });
   const [busy, setBusy] = useState(false);
   const [detailBusy, setDetailBusy] = useState(false);
-  const [detail, setDetail] = useState<Awaited<ReturnType<typeof getAuditLogDetail>>> | null>(null);
+  const [detail, setDetail] = useState<any>(null);
   const [error, setError] = useState("");
   const [openFilters, setOpenFilters] = useState(false);
   const detailModalRef = useRef<HTMLDivElement>(null);
@@ -97,8 +97,8 @@ export function AuditLogTable() {
           to: filters.to || undefined,
         },
       });
-      setRows(result.rows);
-      setTotal(result.total);
+      setRows((result as any).rows);
+      setTotal((result as any).total);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("Audit log could not be loaded."));
     } finally {
