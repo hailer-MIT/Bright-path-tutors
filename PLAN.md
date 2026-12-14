@@ -4,12 +4,12 @@ Status: **awaiting your approval**. Nothing in this plan has been implemented ye
 Owner: agent (OpenCode) — one phase at a time, each phase ends with tests + build + a demo you can click.
 Supersedes: `handoff/IMPLEMENTATION-PLAN.md`, `roadmap.md` (planning content only; their backlog items are folded in below).
 
-## Next up (reviewed 2026-12-09)
-1. Release gate: apply migrations 016–023 to Neon in order, deploy, run the live acceptance checklist (contact, lesson request, tutor profile publish, payment proof via site and bot, cron delivery, uploads/access denial).
+## Next up (reviewed 2026-12-14)
+1. Release gate: apply migrations 016–025 to Neon in order, deploy, run the live acceptance checklist (contact, lesson request, tutor profile publish, payment proof via site and bot, cron delivery, uploads/access denial, policy editing, audit log entries).
 2. Finish Phase 5 hardening (www redirect, error visibility, backup/restore test).
-3. Phase 6 bilingual agreement + refund text (needs cofounder-agreed terms).
-4. Class reminders + reschedule/cancel policy; recurring classes.
-5. Native Amharic review; then Phase 7.
+3. Class reminders + reschedule/cancel policy; recurring classes.
+4. Native Amharic review; then the rest of Phase 7 (agent integrations).
+5. Owner checks still open: the "Mark handled" error message, and email delivery to hailomasegede@gmail.com.
 
 ## Progress
 
@@ -19,8 +19,8 @@ Supersedes: `handoff/IMPLEMENTATION-PLAN.md`, `roadmap.md` (planning content onl
 - [ ] Phase 3 — tutor showcase + publishing workflow — **code complete (066d3e3), awaiting migrations `021`/`022` on Neon + live acceptance**
 - [ ] Phase 4 — Telegram completion — **code complete (a427122): 15-min cron outbox sender, photo payment proofs to R2, admin replies to bot requests; awaiting migration `023`, cron deploy and live bot test**
 - [ ] Phase 5 — deployment hardening — **partial (fbfd7c1): admin email settings, DB-backed notification recipients; remaining: www redirect, origin lock, error visibility, Neon backup/restore test**
-- [ ] Phase 6 — agreement + refund policy text
-- [ ] Phase 7 — agent integrations
+- [ ] Phase 6 — agreement + refund policy text — **code complete (d568984): `database/024-policy-content.sql`, `src/lib/policy.functions.ts`, admin editor at `/admin?section=policies` with version history, publish/archive; EN + AM seeded with `[AMOUNT]`/`[X%]` placeholders. Awaiting migration `024` on Neon + live acceptance and cofounder-agreed terms.**
+- [ ] Phase 7 — agent integrations — **7a code complete (644c8de): system-wide audit log (`database/025-audit-log.sql`, `src/lib/audit-log.functions.ts`, admin page `/admin?section=audit-log`) wired into support tickets, lesson requests, tutor profiles, applications, payments, bot requests, testimonials and email alerts. Awaiting migration `025` on Neon + live acceptance. Remaining: agent tool integrations.**
 
 Approved decisions: phase order 0→7 · tutor publishing option **A** (checklist + expiry + audit + tutor drafts) · phone removed from the site now, Telegram + email published instead.
 
