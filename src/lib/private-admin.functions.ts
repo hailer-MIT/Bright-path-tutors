@@ -23,13 +23,17 @@ function mapBotRequests(rows: SqlRow[], replyRows: SqlRow[]) {
       resolvedByName: r["resolved_by_name"] ? String(r["resolved_by_name"]) : null,
       replies: replyRows
         .filter((x) => String(x["request_id"]) === id)
-        .map((x) => ({
-          id: String(x["id"]),
-          body: String(x["body"] ?? ""),
-          sent: x["telegram_sent"] === true,
-          createdAt: String(x["created_at"]),
-          adminName: x["admin_name"] ? String(x["admin_name"]) : null,
-        })),
+        .map((x) => {
+          const delivery: "sent" | "pending" | "failed" = x["telegram_sent"] === true ? "sent" : String(x["telegram_error"] ?? "") === "Delivery pending" ? "pending" : "failed";
+          return {
+            id: String(x["id"]),
+            body: String(x["body"] ?? ""),
+            sent: x["telegram_sent"] === true,
+            delivery,
+            createdAt: String(x["created_at"]),
+            adminName: x["admin_name"] ? String(x["admin_name"]) : null,
+          };
+        }),
     };
   });
 }
@@ -200,6 +204,15 @@ export const replyToBotRequest = createServerFn({ method: "POST" })
       payload["allow_sending_without_reply"] = true;
     }
 
+    // Persist the outbound reply before contacting Telegram. If Telegram is unavailable, the
+    // pending/failed reply remains visible. If the follow-up status write fails, the record still
+    // exists for an admin to reconcile rather than losing a message that may have been delivered.
+    const savedReply = await accountSql(
+      "insert into public.bpt_bot_request_replies(request_id,admin_user_id,body,telegram_sent,telegram_error) values($1,$2,$3,false,'Delivery pending') returning id",
+      [data.id, admin.user.id, data.body],
+    );
+    const replyId = savedReply.rows[0]?.["id"];
+    if (!replyId) throw new Error("Reply could not be saved, so it was not sent.");
     let sent = false;
     let failure: string | null = null;
     try {
@@ -208,12 +221,14 @@ export const replyToBotRequest = createServerFn({ method: "POST" })
     } catch (error) {
       failure = (error instanceof Error ? error.message : "Telegram delivery failed").slice(0, 500);
     }
-
-    // Always keep the reply so a failed send is visible in the history instead of lost.
-    await accountSql(
-      "insert into public.bpt_bot_request_replies(request_id,admin_user_id,body,telegram_sent,telegram_error) values($1,$2,$3,$4,$5)",
-      [data.id, admin.user.id, data.body, sent, failure],
-    );
+    try {
+      await accountSql(
+        "update public.bpt_bot_request_replies set telegram_sent=$2,telegram_error=$3 where id=$1",
+        [String(replyId), sent, failure],
+      );
+    } catch {
+      throw new Error("Reply was saved, but its Telegram delivery status could not be recorded. Check the Telegram chat before retrying.");
+    }
 
     // Audit log: admin replied to Telegram bot request.
     try {
