@@ -12,6 +12,7 @@ export type TelegramRequestReply = {
   body: string;
   createdAt: string;
   sent: boolean;
+  delivery: "sent" | "pending" | "failed";
   adminName: string | null;
 };
 
@@ -83,7 +84,7 @@ function RequestDetails({
                 <p className="mt-1 text-xs text-muted-foreground">
                   {when(reply.createdAt)}
                   {reply.adminName ? ` · ${reply.adminName}` : ""}
-                  {reply.sent ? ` · ${t("Delivered")}` : ` · ${t("Not delivered")}`}
+                  {reply.delivery === "sent" ? ` · ${t("Delivered")}` : reply.delivery === "pending" ? ` · ${t("Delivery status unknown; check Telegram before retrying")}` : ` · ${t("Not delivered")}`}
                 </p>
               </li>
             ))}

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { T, useLang } from "@/lib/i18n";
 import { listAuditLogs, getAuditLogDetail, getAuditLogFilters } from "@/lib/audit-log.functions";
+import { formatClassTime } from "@/lib/time";
 
 type AuditLogRow = any;
 
@@ -321,10 +322,7 @@ export function AuditLogTable() {
                   )}
                 </td>
                 <td className="px-4 py-3 text-sm text-muted-foreground text-right">
-                  {new Date(row.createdAt).toLocaleString(lang === "am" ? "am-ET" : "en-ET", {
-                    dateStyle: "short",
-                    timeStyle: "short",
-                  })}
+                  {formatClassTime(row.createdAt, { locale: lang === "am" ? "am-ET" : "en-ET" })}
                 </td>
                 <td className="px-4 py-3 text-right">
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -390,10 +388,7 @@ export function AuditLogTable() {
               <div>
                 <h3 id="audit-detail-title" className="text-lg font-semibold">{t("Action details")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  {new Date(detail.createdAt).toLocaleString(lang === "am" ? "am-ET" : "en-ET", {
-                    dateStyle: "full",
-                    timeStyle: "short",
-                  })}
+                  {formatClassTime(detail.createdAt, { locale: lang === "am" ? "am-ET" : "en-ET", dateStyle: "long" })}
                 </p>
               </div>
               <Button variant="ghost" size="sm" onClick={closeDetail}>
