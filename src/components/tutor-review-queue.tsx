@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { listTutorProfilesForReview, reviewTutorProfile } from "@/lib/tutor-profiles.functions";
 import { T, useLang } from "@/lib/i18n";
+import { formatClassTime } from "@/lib/time";
 
 type ReviewRow = Awaited<ReturnType<typeof listTutorProfilesForReview>>[number];
 
@@ -159,8 +160,8 @@ export function TutorReviewQueue() {
             {row.status === "approved" && (
               <div className="mt-3 space-y-1 text-xs text-muted-foreground">
                 <p>{t("Verified")}: {row.degreeVerified && row.experienceVerified && row.referencesVerified && row.backgroundVerified ? t("All checks") : t("Partial")}</p>
-                {row.verifiedAt && <p>{t("Verified at")}: {new Date(row.verifiedAt).toLocaleString()}</p>}
-                {row.expiresAt && <p>{t("Expires")}: {new Date(row.expiresAt).toLocaleString()}</p>}
+                {row.verifiedAt && <p>{t("Verified at")}: {formatClassTime(row.verifiedAt)}</p>}
+                {row.expiresAt && <p>{t("Expires")}: {formatClassTime(row.expiresAt)}</p>}
               </div>
             )}
           </article>

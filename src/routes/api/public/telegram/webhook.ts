@@ -15,7 +15,7 @@ type TgUser = { id: number; first_name?: string; username?: string };
 type TgPhoto = { file_id: string; file_unique_id: string; width: number; height: number; file_size?: number };
 type Update = {
   update_id: number;
-  message?: { chat: { id: number; type?: string }; from?: TgUser; text?: string; photo?: TgPhoto[]; caption?: string };
+  message?: { message_id?: number; chat: { id: number; type?: string }; from?: TgUser; text?: string; photo?: TgPhoto[]; caption?: string };
   callback_query?: { id: string; data?: string; from: TgUser; message?: { chat: { id: number } } };
 };
 
@@ -65,7 +65,7 @@ async function onCallback(chatId: number, data: string) {
 }
 
 // Handle a text message: commands first, then support answers / free text.
-async function onText(chatId: number, name: string, text: string, updateId?: number) {
+async function onText(chatId: number, name: string, text: string, updateId?: number, messageId?: number) {
   const db = hasDb();
   const cmd = cmdOf(text);
   if (db && cmd.startsWith("/") && cmd !== "/cancel") await setPendingAction(chatId, null);
@@ -193,7 +193,7 @@ async function onText(chatId: number, name: string, text: string, updateId?: num
   if (db) {
     const pending = await getPendingAction(chatId);
     if (pending === "support" || pending === "schedule" || pending === "reschedule") {
-      await insertBotRequest(chatId, pending, text.slice(0, 1000), updateId);
+      await insertBotRequest(chatId, pending, text.slice(0, 1000), updateId, messageId);
       await setPendingAction(chatId, null);
       await tg("sendMessage", {
         chat_id: chatId,
@@ -392,7 +392,7 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
               }
               return Response.json({ ok: true });
             }
-            await onText(chatId, from?.first_name ?? "there", update.message.text, retrySafe ? update.update_id : undefined);
+            await onText(chatId, from?.first_name ?? "there", update.message.text, retrySafe ? update.update_id : undefined, update.message.message_id);
           }
           if (hasDb()) {
             try {

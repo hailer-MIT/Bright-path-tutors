@@ -31,6 +31,7 @@ import { Route as DemoParentRouteImport } from './routes/demo.parent'
 import { Route as DemoStudentRouteImport } from './routes/demo.student'
 import { Route as DemoTeacherRouteImport } from './routes/demo.teacher'
 import { Route as DemoTelegramRouteImport } from './routes/demo.telegram'
+import { Route as TutorsSlugRouteImport } from './routes/tutors.$slug'
 import { Route as ApiAccountPaymentProofRouteImport } from './routes/api/account/payment-proof'
 import { Route as ApiAccountTutorResourceRouteImport } from './routes/api/account/tutor-resource'
 import { Route as ApiAdminDocumentRouteImport } from './routes/api/admin/document'
@@ -150,6 +151,11 @@ const DemoTelegramRoute = DemoTelegramRouteImport.update({
   path: '/telegram',
   getParentRoute: () => DemoRoute,
 } as any)
+const TutorsSlugRoute = TutorsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => TutorsRoute,
+} as any)
 const ApiAccountPaymentProofRoute = ApiAccountPaymentProofRouteImport.update({
   id: '/api/account/payment-proof',
   path: '/api/account/payment-proof',
@@ -209,7 +215,7 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/tutors': typeof TutorsRoute
+  '/tutors': typeof TutorsRouteWithChildren
   '/account': typeof MemberAccountRoute
   '/admin': typeof MemberAdminRoute
   '/student': typeof MemberStudentRoute
@@ -220,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/demo/student': typeof DemoStudentRoute
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
+  '/tutors/$slug': typeof TutorsSlugRoute
   '/demo/': typeof DemoIndexRoute
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
   '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
@@ -240,7 +247,7 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/tutors': typeof TutorsRoute
+  '/tutors': typeof TutorsRouteWithChildren
   '/account': typeof MemberAccountRoute
   '/admin': typeof MemberAdminRoute
   '/student': typeof MemberStudentRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/demo/student': typeof DemoStudentRoute
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
+  '/tutors/$slug': typeof TutorsSlugRoute
   '/demo': typeof DemoIndexRoute
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
   '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
@@ -274,7 +282,7 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/pricing': typeof PricingRoute
   '/reset-password': typeof ResetPasswordRoute
-  '/tutors': typeof TutorsRoute
+  '/tutors': typeof TutorsRouteWithChildren
   '/_member/account': typeof MemberAccountRoute
   '/_member/admin': typeof MemberAdminRoute
   '/_member/student': typeof MemberStudentRoute
@@ -285,6 +293,7 @@ export interface FileRoutesById {
   '/demo/student': typeof DemoStudentRoute
   '/demo/teacher': typeof DemoTeacherRoute
   '/demo/telegram': typeof DemoTelegramRoute
+  '/tutors/$slug': typeof TutorsSlugRoute
   '/demo/': typeof DemoIndexRoute
   '/api/account/payment-proof': typeof ApiAccountPaymentProofRoute
   '/api/account/tutor-resource': typeof ApiAccountTutorResourceRouteWithChildren
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/demo/student'
     | '/demo/teacher'
     | '/demo/telegram'
+    | '/tutors/$slug'
     | '/demo/'
     | '/api/account/payment-proof'
     | '/api/account/tutor-resource'
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/demo/student'
     | '/demo/teacher'
     | '/demo/telegram'
+    | '/tutors/$slug'
     | '/demo'
     | '/api/account/payment-proof'
     | '/api/account/tutor-resource'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/demo/student'
     | '/demo/teacher'
     | '/demo/telegram'
+    | '/tutors/$slug'
     | '/demo/'
     | '/api/account/payment-proof'
     | '/api/account/tutor-resource'
@@ -406,7 +418,7 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   PricingRoute: typeof PricingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
-  TutorsRoute: typeof TutorsRoute
+  TutorsRoute: typeof TutorsRouteWithChildren
   ApiAccountPaymentProofRoute: typeof ApiAccountPaymentProofRoute
   ApiAccountTutorResourceRoute: typeof ApiAccountTutorResourceRouteWithChildren
   ApiAdminDocumentRoute: typeof ApiAdminDocumentRoute
@@ -573,6 +585,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoTelegramRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/tutors/$slug': {
+      id: '/tutors/$slug'
+      path: '/$slug'
+      fullPath: '/tutors/$slug'
+      preLoaderRoute: typeof TutorsSlugRouteImport
+      parentRoute: typeof TutorsRoute
+    }
     '/api/account/payment-proof': {
       id: '/api/account/payment-proof'
       path: '/api/account/payment-proof'
@@ -678,6 +697,17 @@ const DemoRouteChildren: DemoRouteChildren = {
 
 const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
+interface TutorsRouteChildren {
+  TutorsSlugRoute: typeof TutorsSlugRoute
+}
+
+const TutorsRouteChildren: TutorsRouteChildren = {
+  TutorsSlugRoute: TutorsSlugRoute,
+}
+
+const TutorsRouteWithChildren =
+  TutorsRoute._addFileChildren(TutorsRouteChildren)
+
 interface ApiAccountTutorResourceRouteChildren {
   ApiAccountTutorResourceIdRoute: typeof ApiAccountTutorResourceIdRoute
 }
@@ -703,7 +733,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   PricingRoute: PricingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
-  TutorsRoute: TutorsRoute,
+  TutorsRoute: TutorsRouteWithChildren,
   ApiAccountPaymentProofRoute: ApiAccountPaymentProofRoute,
   ApiAccountTutorResourceRoute: ApiAccountTutorResourceRouteWithChildren,
   ApiAdminDocumentRoute: ApiAdminDocumentRoute,

@@ -116,10 +116,11 @@ export async function getPendingAction(chatId: number): Promise<string | null> {
   return data?.pending_action ?? null;
 }
 
-export async function insertBotRequest(chatId: number, kind: string, body: string, updateId?: number) {
+export async function insertBotRequest(chatId: number, kind: string, body: string, updateId?: number, messageId?: number) {
   if (dbKind() === "neon") {
-    if (updateId == null) await sql("insert into bot_requests (chat_id, kind, body) values ($1,$2,$3)", [chatId, kind, body]);
-    else await sql("insert into bot_requests (chat_id, kind, body, telegram_update_id) values ($1,$2,$3,$4) on conflict (telegram_update_id) where telegram_update_id is not null do nothing", [chatId, kind, body, updateId]);
+    // telegram_message_id lets admins answer as a true Telegram reply (migration 026).
+    if (updateId == null) await sql("insert into bot_requests (chat_id, kind, body, telegram_message_id) values ($1,$2,$3,$4)", [chatId, kind, body, messageId ?? null]);
+    else await sql("insert into bot_requests (chat_id, kind, body, telegram_update_id, telegram_message_id) values ($1,$2,$3,$4,$5) on conflict (telegram_update_id) where telegram_update_id is not null do nothing", [chatId, kind, body, updateId, messageId ?? null]);
     return;
   }
   const { error } = await (await admin()).from("bot_requests").insert({ chat_id: chatId, kind, body }); // Cloud fallback table has no telegram_update_id; dedupe is Neon-only

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { T, useLang } from "@/lib/i18n";
+import { formatClassTime } from "@/lib/time";
 import { getMyClasses, saveClassAttendance, saveClassProgressNote } from "@/lib/classes.functions";
 
 export function ClassList({ classes }: { classes: Awaited<ReturnType<typeof getMyClasses>> }) {
@@ -21,7 +22,7 @@ export function ClassList({ classes }: { classes: Awaited<ReturnType<typeof getM
     {!classes.length && <p className="mt-4 rounded-lg border p-4 text-sm text-muted-foreground"><T>No classes are scheduled yet.</T></p>}
     <div className="mt-4 space-y-4">{classes.map((c) => <article key={c.id} className="rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">{c.subject}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Addis_Ababa" }).format(new Date(c.startsAt))} · {c.durationMinutes} <T>minutes</T> · <T>Africa/Addis_Ababa time</T></p>
+        <p className="mt-1 text-sm text-muted-foreground">{formatClassTime(c.startsAt)} · {c.durationMinutes} <T>minutes</T></p>
         <p className="mt-1 text-sm text-muted-foreground"><T>Tutor</T>: {c.tutor} · <T>Learner</T>: {c.learner} · {t(c.status)}</p></div>
         {c.status === "scheduled" && <a className="text-sm font-medium text-primary underline" href={c.meetingUrl} target="_blank" rel="noreferrer"><T>Join class</T> · {c.provider === "zoom" ? "Zoom" : "Google Meet"}</a>}
       </div>

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { containsPolicyPlaceholders } from "./policy-content";
 
 const billingSchema = z.object({
   agreementVersion: z.string().trim().max(40),
@@ -35,6 +36,9 @@ export const savePrivateBillingSettings = createServerFn({ method: "POST" })
     const { requireAccount } = await import("./accounts.server");
     const { accountSql } = await import("./account-db.server");
     await requireAccount(getRequest().headers, true);
+    if (data.enabled && [data.agreementText, data.agreementTextAm, data.refundPolicy, data.refundPolicyAm].some(containsPolicyPlaceholders)) {
+      throw new Error("Replace all bracketed draft terms in both languages before enabling payments.");
+    }
     const ready = "not $7::boolean or (length(trim($1))>0 and length(trim($2))>0 and length(trim($3))>0 and length(trim($4))>0 and length(trim($5))>0 and $6::boolean and exists(select 1 from public.payment_destinations where active=true) and (select count(*) from public.subscription_plans)=3 and not exists(select 1 from public.subscription_plans where price_etb<=0 or duration_days is null or sessions_included is null))";
     const result = await accountSql(`insert into public.bpt_billing_settings (id,agreement_version,agreement_text,agreement_text_am,refund_policy,refund_policy_am,activation_after_approval,enabled,updated_at) select 1,$1,$2,$3,$4,$5,$6,$7,now() where ${ready} on conflict (id) do update set agreement_version=excluded.agreement_version,agreement_text=excluded.agreement_text,agreement_text_am=excluded.agreement_text_am,refund_policy=excluded.refund_policy,refund_policy_am=excluded.refund_policy_am,activation_after_approval=excluded.activation_after_approval,enabled=excluded.enabled,updated_at=now() where ${ready} returning id`, [data.agreementVersion, data.agreementText, data.agreementTextAm, data.refundPolicy, data.refundPolicyAm, data.activationAfterApproval, data.enabled]);
     if (!result.rows.length) throw new Error("To enable payments, confirm activation on approval and complete bilingual terms, refund rules, all plan prices and durations, and at least one active destination.");

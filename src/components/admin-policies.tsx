@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { T, useLang } from "@/lib/i18n";
+import { containsPolicyPlaceholders } from "@/lib/policy-content";
 import {
   createPolicyVersion,
   getActivePolicyDocument,
@@ -158,7 +159,7 @@ export function AdminPolicies() {
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          {t("Amounts and percentages are placeholders until you finalise commercial terms. Publish when ready.")}
+          {t("Bracketed terms are placeholders until approved. Versions containing them cannot be published or shown as active to families.")}
         </p>
         <Button onClick={() => void handleCreate()} disabled={busyIds.has("new") || !draftTitle.trim() || !draftBody.trim()}>
           {busyIds.has("new") ? t("Creating…") : t("Create draft version")}
@@ -186,7 +187,9 @@ export function AdminPolicies() {
                   <td className="py-4 text-sm font-mono">{v.version}</td>
                   <td className="py-4 text-sm">{v.title}</td>
                   <td className="py-4 text-sm">
-                    {v.isActive ? (
+                    {v.isActive && containsPolicyPlaceholders(v.bodyMd) ? (
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700 dark:text-amber-400">{t("Needs terms — hidden from families")}</span>
+                    ) : v.isActive ? (
                       <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700">{t("Active")}</span>
                     ) : (
                       <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">{t("Draft")}</span>
@@ -195,11 +198,11 @@ export function AdminPolicies() {
                   <td className="py-4 text-xs text-muted-foreground">{new Date(v.updatedAt).toLocaleDateString()}</td>
                   <td className="py-4 text-right">
                     {!v.isActive && (
-                      <Button size="sm" disabled={busyIds.has(v.id)} onClick={() => void handlePublish(v.id)}>
-                        {t("Publish")}
+                      <Button size="sm" disabled={busyIds.has(v.id) || containsPolicyPlaceholders(v.bodyMd)} onClick={() => void handlePublish(v.id)}>
+                        {t(containsPolicyPlaceholders(v.bodyMd) ? "Complete placeholders" : "Publish")}
                       </Button>
                     )}
-                    {v.isActive ? (
+                    {v.isActive && !containsPolicyPlaceholders(v.bodyMd) ? (
                       <Button variant="outline" size="sm" disabled={busyIds.has(v.id)} onClick={() => void handleArchive(v.id)}>
                         {t("Archive")}
                       </Button>

@@ -5,6 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { accountSql } from "./account-db.server";
 import { tg } from "./telegram.server";
+import { zoneLabel } from "./time";
 
 export type NotificationChannel = "email" | "telegram";
 export type NotificationTemplate = "support_ticket_admin" | "support_reply_visitor" | "booking_request_admin" | "booking_received_visitor";
@@ -72,7 +73,7 @@ export function renderNotification(template: string, payload: Record<string, unk
         `Tutor requested: ${str(payload["tutorName"], 120) || "any available tutor"}`,
         `Subject: ${str(payload["subject"], 80)}${str(payload["level"], 80) ? ` (${str(payload["level"], 80)})` : ""}`,
         `Preferred days: ${str(payload["days"], 120) || "flexible"}`,
-        `Preferred time: ${str(payload["timeBand"], 20) || "flexible"} · ${str(payload["timezone"], 64) || "Africa/Addis_Ababa"}`,
+        `Preferred time: ${str(payload["timeBand"], 20) || "flexible"} · ${zoneLabel(str(payload["timezone"], 64) || "Africa/Addis_Ababa")}`,
         "",
         `Parent/guardian: ${str(payload["requesterName"], 120)}`,
         `Student: ${str(payload["studentName"], 120) || "not named"}${str(payload["ageBand"], 20) ? ` (${str(payload["ageBand"], 20)})` : ""}`,
@@ -157,6 +158,10 @@ export const listAdminNotificationEmails = createServerFn({ method: "GET" })
   .handler(async (): Promise<Array<{
     email: string; isLocked: boolean;
   }>> => {
+    const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    await requireAccount(getRequest().headers, true);
     const result = await accountSql(
       "select email, is_locked from public.bpt_admin_notification_emails order by is_locked desc, email",
     );
@@ -164,6 +169,17 @@ export const listAdminNotificationEmails = createServerFn({ method: "GET" })
       email: String(r["email"]),
       isLocked: Boolean(r["is_locked"]),
     }));
+  });
+
+/** Count failed/dead email deliveries for the admin alert page and sidebar badge. */
+export const getEmailDeliveryIssueCount = createServerFn({ method: "GET" })
+  .handler(async (): Promise<number> => {
+    const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    await requireAccount(getRequest().headers, true);
+    const result = await accountSql("select count(*)::int as n from public.bpt_notification_deliveries where channel='email' and status in ('failed','dead')");
+    return Number(result.rows[0]?.["n"] ?? 0);
   });
 
 /** Add an admin notification email. Rejects locked emails and duplicates. */

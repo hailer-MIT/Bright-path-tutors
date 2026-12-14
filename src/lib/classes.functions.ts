@@ -47,6 +47,38 @@ export const getMyClasses = createServerFn({ method: "GET" }).handler(async () =
   }));
 });
 
+/** Parent-only class list, deliberately excluding the user's tutor/student classes on multi-role accounts. */
+export const getFamilyClasses = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  const { requireAccount } = await import("./accounts.server");
+  const { accountSql } = await import("./account-db.server");
+  const account = await requireAccount(getRequest().headers);
+  setResponseHeader("Cache-Control", "private, no-store");
+  if (!account.roles.includes("parent")) return [];
+
+  const result = await accountSql(
+    `select c.id,c.subject,c.starts_at,c.duration_minutes,c.meeting_provider,c.meeting_url,c.status,c.tutor_user_id,c.student_user_id,c.managed_child_id,
+      t.name as tutor_name,coalesce(s.name,ch.name) as learner_name,
+      a.status as attendance_status,a.note as attendance_note,p.content as progress_note
+     from public.bpt_classes c
+     join public.bpt_user t on t.id=c.tutor_user_id
+     left join public.bpt_user s on s.id=c.student_user_id
+     left join public.bpt_managed_children ch on ch.id=c.managed_child_id
+     left join public.bpt_class_attendance a on a.class_id=c.id
+     left join public.bpt_class_progress_notes p on p.class_id=c.id
+     where exists(select 1 from public.bpt_family_relationships f where f.parent_id=$1 and f.student_id=c.student_user_id and f.status='accepted')
+        or exists(select 1 from public.bpt_managed_children mc where mc.id=c.managed_child_id and mc.parent_id=$1 and mc.active=true)
+     order by c.starts_at desc limit 100`,
+    [account.user.id],
+  );
+  return result.rows.map((r) => ({
+    id: String(r["id"]), learnerId: String(r["student_user_id"] ?? r["managed_child_id"] ?? r["id"]), subject: String(r["subject"]), startsAt: String(r["starts_at"]),
+    durationMinutes: Number(r["duration_minutes"]), provider: String(r["meeting_provider"]), meetingUrl: String(r["meeting_url"]), status: String(r["status"]),
+    tutor: String(r["tutor_name"]), learner: String(r["learner_name"] ?? "Student"), attendance: String(r["attendance_status"] ?? ""), attendanceNote: String(r["attendance_note"] ?? ""),
+    progressNote: String(r["progress_note"] ?? ""), canManage: false,
+  }));
+});
+
 export const getClassSchedulingOptions = createServerFn({ method: "GET" }).handler(async () => {
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   const { requireAccount } = await import("./accounts.server");

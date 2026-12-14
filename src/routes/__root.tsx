@@ -100,6 +100,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
+    // Same-origin file (no inline script, so a strict CSP stays possible): applies the saved
+    // theme before first paint so dark mode never flashes light.
+    scripts: [{ src: "/theme-init.js" }],
   }),
   shellComponent: RootShell,
   component: RootComponent,

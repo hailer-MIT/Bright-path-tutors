@@ -1,7 +1,13 @@
 // Sample data for the clickable demo. Not real people.
+import { SUBJECT_KEYS } from "./subjects";
+
 export const BRAND = "Raey Tutors";
 
-export const disciplines = ["Mathematics", "Physics", "Chemistry", "Biology", "English", "Amharic"] as const;
+/**
+ * Backwards-compatible alias for the canonical subject catalog.
+ * New code should import from `src/lib/subjects.ts` directly.
+ */
+export const disciplines: readonly string[] = SUBJECT_KEYS;
 
 export type Tutor = {
   id: string;
@@ -40,6 +46,13 @@ export const applications = [
   { id: "a1", name: "Kalkidan Wolde", discipline: "Chemistry", experience: "4 years", checks: { degree: true, experience: true, references: true, background: false }, submitted: "2 days ago" },
   { id: "a2", name: "Abel Tadesse", discipline: "Mathematics", experience: "7 years", checks: { degree: true, experience: true, references: true, background: true }, submitted: "3 days ago" },
   { id: "a3", name: "Liya Mulugeta", discipline: "Biology", experience: "2 years", checks: { degree: true, experience: false, references: true, background: false }, submitted: "5 days ago" },
+];
+
+/** Static showcase only. These rows never enter the live lesson-request queue or send alerts. */
+export const demoLessonRequests = [
+  { reference: "DEMO-LR-1042", requester: "Sample family A", tutor: "Dawit Mekonnen", subject: "Mathematics", grade: "Grade 10", preferredTime: "Weekday afternoon", status: "New" },
+  { reference: "DEMO-LR-1043", requester: "Sample family B", tutor: "Any available tutor", subject: "English", grade: "Grade 6", preferredTime: "Weekend morning", status: "Contacted" },
+  { reference: "DEMO-LR-1044", requester: "Sample family C", tutor: "Yonas Girma", subject: "Chemistry", grade: "Grade 11", preferredTime: "Flexible", status: "Scheduled" },
 ];
 
 export const payments = [

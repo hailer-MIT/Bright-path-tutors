@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageIntro, PublicPage } from "@/components/site-chrome";
-import { disciplines } from "@/lib/demo-data";
+import { SUBJECT_KEYS } from "@/lib/subjects";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { submitApplication } from "@/lib/applications.functions";
@@ -100,7 +100,7 @@ function Apply() {
             </>)}
             {step === 2 && (<>
               <h2 className="text-xl font-semibold"><T>What you teach</T></h2>
-              <div className="flex flex-wrap gap-2">{disciplines.map((d) => (
+              <div className="flex flex-wrap gap-2">{SUBJECT_KEYS.map((d) => (
                 <button type="button" key={d} aria-pressed={picked.includes(d)} onClick={() => setPicked(picked.includes(d) ? picked.filter((x) => x !== d) : [...picked, d])} className={`rounded-full border px-3 py-1.5 text-sm ${picked.includes(d) ? "border-primary bg-primary text-primary-foreground" : ""}`}>{t(d)}</button>
               ))}</div>
               <Field name="years_experience" label="Years of experience" type="number" min={0} saved={saved} keep={keep} required />

@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { T, useLang } from "@/lib/i18n";
-import { addAdminNotificationEmail, listAdminNotificationEmails, removeAdminNotificationEmail } from "@/lib/notify.server";
+import { addAdminNotificationEmail, getEmailDeliveryIssueCount, listAdminNotificationEmails, removeAdminNotificationEmail } from "@/lib/notify.server";
 
 export function AdminEmailAlerts() {
   const { t } = useLang();
   const list = useServerFn(listAdminNotificationEmails);
+  const getIssues = useServerFn(getEmailDeliveryIssueCount);
   const add = useServerFn(addAdminNotificationEmail);
   const remove = useServerFn(removeAdminNotificationEmail);
 
@@ -17,10 +18,14 @@ export function AdminEmailAlerts() {
   const [newEmail, setNewEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [deliveryIssues, setDeliveryIssues] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setEmails(await list());
+      const [emailResult, issueResult] = await Promise.allSettled([list(), getIssues()]);
+      if (emailResult.status === "rejected") throw emailResult.reason;
+      setEmails(emailResult.value);
+      setDeliveryIssues(issueResult.status === "fulfilled" ? issueResult.value : null);
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Email addresses could not be loaded.");
@@ -83,6 +88,9 @@ export function AdminEmailAlerts() {
       </div>
 
       <div className="mt-6 rounded-2xl border bg-card p-5">
+        <p className="mb-4 text-sm" role="status">
+          {deliveryIssues === null ? <T>Email delivery status is unavailable.</T> : deliveryIssues > 0 ? <><T>Email deliveries needing attention</T>: <strong>{deliveryIssues}</strong></> : <T>No failed email deliveries.</T>}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
           <Input
             id="admin-email-input"

@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { T, useLang } from "@/lib/i18n";
 import { getSupportTicket, listSupportTickets, replyToSupportTicket, setSupportTicketStatus } from "@/lib/support.functions";
+import { formatClassTime } from "@/lib/time";
 
 type TicketRow = Awaited<ReturnType<typeof listSupportTickets>>[number];
 type TicketThread = Awaited<ReturnType<typeof getSupportTicket>>;
@@ -107,7 +108,7 @@ export function SupportInbox() {
               </div>
               <p className="mt-1 truncate text-xs text-muted-foreground">{ticket.name} · {ticket.email}</p>
               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{ticket.lastBody}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{ticket.reference} · {new Date(ticket.createdAt).toLocaleString()}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{ticket.reference} · {formatClassTime(ticket.createdAt)}</p>
             </button>
           ))}
         </div>
@@ -121,7 +122,7 @@ export function SupportInbox() {
                 <div>
                   <h3 className="font-semibold">{thread.ticket.subject}</h3>
                   <p className="text-sm text-muted-foreground">{thread.ticket.name} · {thread.ticket.email}{thread.ticket.phone ? ` · ${thread.ticket.phone}` : ""}</p>
-                  <p className="text-xs text-muted-foreground">{thread.ticket.reference} · {t(thread.ticket.source)} · {new Date(thread.ticket.createdAt).toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">{thread.ticket.reference} · {t(thread.ticket.source)} · {formatClassTime(thread.ticket.createdAt)}</p>
                 </div>
                 <div className="flex gap-1">
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => void setStatus("open")}><T>Open</T></Button>
@@ -134,7 +135,7 @@ export function SupportInbox() {
                 {thread.messages.map((message) => (
                   <article key={message.id} className={`rounded-xl p-3 text-sm ${message.internal ? "border border-dashed bg-muted/30" : message.direction === "in" ? "bg-muted/60" : "border border-primary/30 bg-primary/5"}`}>
                     <p className="mb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
-                      {message.internal ? t("Internal note") : message.direction === "in" ? t("Visitor") : t("Team")} · {new Date(message.createdAt).toLocaleString()}
+                      {message.internal ? t("Internal note") : message.direction === "in" ? t("Visitor") : t("Team")} · {formatClassTime(message.createdAt)}
                     </p>
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
                   </article>

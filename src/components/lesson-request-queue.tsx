@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { listLessonRequests, updateLessonRequest } from "@/lib/booking.functions";
 import { T, useLang } from "@/lib/i18n";
+import { formatClassTime, zoneLabel } from "@/lib/time";
 
 type RequestRow = Awaited<ReturnType<typeof listLessonRequests>>[number];
 type Status = RequestRow["status"];
@@ -111,13 +112,13 @@ export function LessonRequestQueue() {
                   <span className="ml-2 font-mono text-xs text-muted-foreground">{row.reference}</span>
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {row.tutorName || t("Any available tutor")} · {row.days.length ? row.days.join(", ") : t("flexible days")} · {t(row.timeBand)} · {row.timezone}
+                  {row.tutorName || t("Any available tutor")} · {row.days.length ? row.days.join(", ") : t("flexible days")} · {t(row.timeBand)} · {zoneLabel(row.timezone)}
                 </p>
                 <p className="mt-1 text-sm">
                   {row.requesterName} · <span className="break-all">{row.email}</span>{row.phone ? ` · ${row.phone}` : ""}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {row.studentName || t("Student not named")}{row.ageBand ? ` (${t(row.ageBand)})` : ""} · {new Date(row.createdAt).toLocaleString()}
+                  {row.studentName || t("Student not named")}{row.ageBand ? ` (${t(row.ageBand)})` : ""} · {formatClassTime(row.createdAt)}
                 </p>
                 {row.notes && <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-3 text-sm">{row.notes}</p>}
                 {row.statusNote && <p className="mt-2 text-xs text-muted-foreground"><T>Last note</T>: {row.statusNote}</p>}

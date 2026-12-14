@@ -43,7 +43,7 @@ function Parent() {
             {mine.map((s) => (
               <li key={s.id} className="flex items-center justify-between py-3 text-sm">
               <span>{t(s.when)} · {t(s.subject)}<br /><span className="text-muted-foreground">{s.tutor}</span></span>
-                {s.status === "Awaiting payment" ? <Button size="sm" onClick={() => toast.success(t("Demo: Telebirr payment request sent"))}><T>Pay now</T></Button> : <StatusBadge status={s.status} />}
+                {s.status === "Awaiting payment" ? <Button size="sm" onClick={() => toast(t("Demo only: payment flow preview; no payment request was sent."))}><T>Pay now</T></Button> : <StatusBadge status={s.status} />}
               </li>
             ))}
             {mine.length === 0 && <li className="py-3 text-sm text-muted-foreground"><T>Nothing booked.</T></li>}

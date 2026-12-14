@@ -4,7 +4,7 @@ import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DashHeader, Panel, Stat, StatusBadge } from "@/components/dash";
-import { applications, COMMISSION, payments } from "@/lib/demo-data";
+import { applications, COMMISSION, demoLessonRequests, payments } from "@/lib/demo-data";
 import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/demo/admin")({
@@ -69,6 +69,16 @@ function Admin() {
         </div>
       </Panel>
 
+      <Panel title="Sample lesson requests">
+        <p className="mb-3 text-sm text-muted-foreground"><T>Static demo records only. They are not real family requests and do not send email or Telegram notifications.</T></p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-muted-foreground"><tr><th className="py-2"><T>Reference</T></th><th><T>Family</T></th><th><T>Tutor</T></th><th><T>Subject</T></th><th><T>Grade</T></th><th><T>Preferred time</T></th><th><T>Status</T></th></tr></thead>
+            <tbody>{demoLessonRequests.map((request) => <tr key={request.reference} className="border-t"><td className="py-3 font-mono">{request.reference}</td><td>{t(request.requester)}</td><td>{t(request.tutor)}</td><td>{t(request.subject)}</td><td>{t(request.grade)}</td><td>{t(request.preferredTime)}</td><td>{t(request.status)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </Panel>
+
       <Panel title="Real applications and Telegram requests">
         <p className="text-sm text-muted-foreground"><T>Private records are locked until secure administrator accounts are available.</T></p>
       </Panel>
@@ -84,7 +94,7 @@ function Admin() {
                   <td className="text-right">{p.amount.toLocaleString()}</td>
                   <td className="pl-3"><StatusBadge status={p.status} /></td>
                   <td className="text-right">
-                    {p.status !== "Confirmed" && <Button size="sm" variant="outline" onClick={() => { setPays(pays.map((x) => x.id === p.id ? { ...x, status: "Confirmed" } : x)); toast.success(t("Payment confirmed — receipt sent on Telegram")); }}>{t(p.status === "Disputed" ? "Resolve" : "Confirm")}</Button>}
+                    {p.status !== "Confirmed" && <Button size="sm" variant="outline" onClick={() => { setPays(pays.map((x) => x.id === p.id ? { ...x, status: "Confirmed" } : x)); toast.success(t("Demo only: sample status changed; no payment was verified and no receipt was sent.")); }}>{t(p.status === "Disputed" ? "Resolve" : "Confirm")}</Button>}
                   </td>
                 </tr>
               ))}

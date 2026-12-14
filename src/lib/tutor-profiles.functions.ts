@@ -1,11 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { canonicalSubjects } from "./subjects";
 
 const STATUS_LIST = ["draft", "pending_review", "approved", "expired", "rejected", "suspended"] as const;
 
 const draftSchema = z.object({
   profileText: z.string().trim().min(10).max(3000),
-  subjects: z.array(z.string().trim().min(1).max(60)).max(10).optional().default([]),
+  // Legacy spellings ("Maths", "General science") normalize to the canonical catalog.
+  subjects: z.array(z.string().trim().min(1).max(60)).max(10).optional().default([])
+    .transform((values) => canonicalSubjects(values)),
   gradeBand: z.enum(["4–8", "9–12"]).optional(),
   priceEtb: z.coerce.number().int().min(0).max(100000).optional().nullable(),
   bio: z.string().trim().max(500).optional().default(""),

@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createLessonRequest } from "@/lib/booking.functions";
-import { disciplines } from "@/lib/demo-data";
+import { canonicalSubject, SUBJECT_KEYS } from "@/lib/subjects";
+import { zoneLabel } from "@/lib/time";
 import { T, useLang } from "@/lib/i18n";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -99,7 +100,7 @@ export function BookingSheet({ tutor, open, onOpenChange }: { tutor: TutorTarget
           phone: form.phone,
           studentName: form.studentName,
           ageBand: form.ageBand || undefined,
-          subject: form.subject,
+          subject: canonicalSubject(form.subject),
           level: form.level,
           days: form.days,
           timeBand: form.timeBand,
@@ -165,7 +166,7 @@ export function BookingSheet({ tutor, open, onOpenChange }: { tutor: TutorTarget
                     className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                   />
                   <datalist id="booking-subjects">
-                    {(tutor?.subjects.length ? tutor.subjects : [...disciplines]).map((subject) => <option key={subject} value={subject} />)}
+                    {(tutor?.subjects.length ? tutor.subjects : [...SUBJECT_KEYS]).map((subject) => <option key={subject} value={subject} />)}
                   </datalist>
                 </div>
                 <div className="space-y-2">
@@ -197,7 +198,7 @@ export function BookingSheet({ tutor, open, onOpenChange }: { tutor: TutorTarget
                   <select id="booking-time" value={form.timeBand} onChange={(event) => patch({ timeBand: event.target.value as typeof form.timeBand })} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
                     {TIME_BANDS.map((band) => <option key={band.value} value={band.value}>{t(band.label)}</option>)}
                   </select>
-                  <p className="text-xs text-muted-foreground"><T>Times are in Addis Ababa time (EAT).</T></p>
+                  <p className="text-xs text-muted-foreground"><T>Times are in Addis Ababa time</T> ({zoneLabel()}).</p>
                 </div>
               </>
             )}

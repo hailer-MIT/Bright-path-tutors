@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { containsPolicyPlaceholders } from "./policy-content";
 
 type DocKey = "agreement" | "refund_policy";
 
@@ -32,7 +33,7 @@ export const getActivePolicyDocument = createServerFn({ method: "GET" })
       [data.docKey, data.locale],
     );
     const row = result.rows[0];
-    if (!row) return null;
+    if (!row || containsPolicyPlaceholders(String(row["body_md"] ?? ""))) return null;
     return {
       id: String(row["id"]),
       docKey: String(row["doc_key"]) as DocKey,
@@ -51,12 +52,12 @@ export const listActivePolicyDocuments = createServerFn({ method: "GET" })
   .handler(async (): Promise<Array<{ docKey: DocKey; locale: string; version: number; title: string }>> => {
     const { accountSql } = await import("./account-db.server");
     const result = await accountSql(
-      `select distinct on (doc_key, locale) doc_key,locale,version,title
+      `select distinct on (doc_key, locale) doc_key,locale,version,title,body_md
          from public.bpt_policy_documents
         where is_active=true
         order by doc_key, locale, version desc`,
     );
-    return result.rows.map((r) => ({
+    return result.rows.filter((r) => !containsPolicyPlaceholders(String(r["body_md"] ?? ""))).map((r) => ({
       docKey: String(r["doc_key"]) as DocKey,
       locale: String(r["locale"]),
       version: Number(r["version"]),
@@ -131,11 +132,14 @@ export const publishPolicyVersion = createServerFn({ method: "POST" })
     const { accountSql } = await import("./account-db.server");
 
     const target = await accountSql(
-      "select id,doc_key,locale from public.bpt_policy_documents where id=$1 for update",
+      "select id,doc_key,locale,body_md from public.bpt_policy_documents where id=$1 for update",
       [data.id],
     );
     const row = target.rows[0];
     if (!row) throw new Error("Policy document not found.");
+    if (containsPolicyPlaceholders(String(row["body_md"] ?? ""))) {
+      throw new Error("Replace all bracketed draft terms before publishing this policy version.");
+    }
 
     await accountSql(
       "update public.bpt_policy_documents set is_active=false where doc_key=$1 and locale=$2",

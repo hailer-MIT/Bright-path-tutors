@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireLiveAdminAccess } from "./admin-access";
+import { canonicalSubjects } from "./subjects";
 
 export const DOC_KINDS = ["cv", "certificate", "experience", "conduct"] as const;
 const REQUIRED_DOCS = ["cv", "certificate"];
@@ -31,7 +32,7 @@ export const submitApplication = createServerFn({ method: "POST" })
     }
     const fields = appSchema.parse({
       ...Object.fromEntries([...d.entries()].filter(([, v]) => typeof v === "string")),
-      subjects: d.getAll("subjects").map(String),
+      subjects: canonicalSubjects(d.getAll("subjects").map(String)),
       years_experience: Number(d.get("years_experience") ?? 0),
     });
     const files = DOC_KINDS.flatMap((kind) => {

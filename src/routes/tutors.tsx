@@ -1,26 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Star } from "lucide-react";
 import { useState, useEffect } from "react";
 import { BookingSheet } from "@/components/booking-sheet";
-import { Button } from "@/components/ui/button";
 import { PageIntro, PublicPage } from "@/components/site-chrome";
-import { disciplines, tutors as demoTutors } from "@/lib/demo-data";
+import { tutors as demoTutors } from "@/lib/demo-data";
 import { T, useLang } from "@/lib/i18n";
+import { hasSubject, SUBJECT_KEYS } from "@/lib/subjects";
 import { useServerFn } from "@tanstack/react-start";
 import { listApprovedTutorProfiles } from "@/lib/tutor-profiles.functions";
-import { TutorProfileCard } from "@/components/tutor-profile-card";
-
-type TutorCard = {
-  id: string;
-  name: string;
-  profileText: string;
-  subjects: string[];
-  gradeBand: string | null;
-  priceEtb: number | null;
-  bio: string | null;
-  verified: boolean;
-  demo?: boolean;
-};
+import { TutorProfileCard, type TutorCard } from "@/components/tutor-profile-card";
 
 function toCard(t: typeof demoTutors[number], demo = true): TutorCard {
   return {
@@ -54,7 +41,14 @@ export const Route = createFileRoute("/tutors")({
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`rounded-full border px-3 py-1.5 text-sm ${active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-secondary"}`}>{children}</button>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`rounded-full border px-3 py-1.5 text-sm ${active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-secondary"}`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -80,7 +74,7 @@ function Tutors() {
     })();
   }, [listProfiles]);
 
-  let real: TutorCard[] = profiles;
+  const real: TutorCard[] = profiles;
   let demoFallback: TutorCard[] = [];
 
   // Showcase rule: if fewer than MIN_SHOWCASE approved tutors exist, fill with
@@ -93,7 +87,7 @@ function Tutors() {
 
   const all = [...real, ...demoFallback];
   const filtered = all.filter((t) =>
-    (subject === "All" || t.subjects.includes(subject)) &&
+    (subject === "All" || hasSubject(t.subjects, subject)) &&
     (band === "All" || t.gradeBand === band),
   );
   const target = all.find((t) => t.id === bookingFor) ?? null;
@@ -103,25 +97,21 @@ function Tutors() {
       <PageIntro eyebrow={tr("Tutors")} title={tr("Find the right tutor")} text={tr("Every tutor here passed our checklist: degree, experience, references and a background check.")} />
       <section className="mx-auto max-w-6xl px-4">
         <div className="flex flex-wrap gap-2">
-          {["All", ...disciplines].map((d) => <Chip key={d} active={subject === d} onClick={() => setSubject(d)}>{tr(d)}</Chip>)}
+          {["All", ...SUBJECT_KEYS].map((d) => (
+            <Chip key={d} active={subject === d} onClick={() => setSubject(d)}>
+              {d === "All" ? tr("All subjects") : tr(d)}
+            </Chip>
+          ))}
         </div>
         <div className="mt-3 flex gap-2">
           {["All", "4–8", "9–12"].map((b) => <Chip key={b} active={band === b} onClick={() => setBand(b)}>{b === "All" ? tr("All grades") : `${tr("Grades")} ${b}`}</Chip>)}
         </div>
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((t) => (
-            <div key={t.id} className="flex flex-col rounded-2xl border bg-card p-6">
-              <TutorProfileCard tutor={t} />
-              <div className="mt-4 flex items-center justify-between">
-                <p className="flex items-center gap-1 text-sm">
-                  {t.priceEtb != null ? `${t.priceEtb} {tr("ETB/hr")}` : tr("Contact for pricing")}
-                </p>
-                <Button size="sm" onClick={() => setBookingFor(t.id)}><T>Book</T></Button>
-              </div>
-            </div>
+            <TutorProfileCard key={t.id} tutor={t} onBook={() => setBookingFor(t.id)} />
           ))}
-          {filtered.length === 0 && <p className="text-muted-foreground"><T>No tutors match these filters yet.</T></p>}
         </div>
+        {loaded && filtered.length === 0 && <p className="mt-6 text-muted-foreground"><T>No tutors match these filters yet.</T></p>}
       </section>
       {target && (
         <BookingSheet

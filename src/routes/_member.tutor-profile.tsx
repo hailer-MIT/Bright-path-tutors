@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useServerFn } from "@tanstack/react-start";
 import { createTutorProfileDraft, submitTutorProfileForReview } from "@/lib/tutor-profiles.functions";
+import { canonicalSubject, SUBJECT_KEYS } from "@/lib/subjects";
 import { accountHead } from "@/lib/account-meta";
 import { T, useLang } from "@/lib/i18n";
 import { toast } from "sonner";
@@ -88,7 +89,7 @@ function TutorProfile() {
           <div className="space-y-2">
             <Label htmlFor="tutor-subjects">{t("Subjects you teach")}</Label>
             <div className="flex flex-wrap gap-2">
-              {["Mathematics", "Physics", "Chemistry", "Biology", "English", "Amharic"].map((s) => (
+              {SUBJECT_KEYS.map((s) => (
                 <button
                   key={s}
                   type="button"
