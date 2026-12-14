@@ -1,5 +1,8 @@
 
 ## Backlog
+- [x] Phase 6 code: bilingual agreement + refund policy stored in `bpt_policy_documents`, editable by admins at `/admin?section=policies` with version history and publish/archive. Requires `database/024-policy-content.sql` in Neon and cofounder-agreed terms before the placeholders are replaced.
+- [x] Phase 7a code: system-wide audit log in `bpt_audit_log` with an admin page at `/admin?section=audit-log` (filters, pagination, detail view), wired into support tickets, lesson requests, tutor profiles, applications, payments, bot requests, testimonials and email alerts. Requires `database/025-audit-log.sql` in Neon.
+- [ ] Owner: the database verification script `scripts/verify-db.mjs` was removed in commit 32c8f16; confirm whether it should come back before the release gate.
 - [x] Refresh Codex handoff with the December 2 enhancements, standing rules, verification gaps and phased backlog; deliver a versioned clean source-and-context ZIP without secrets or repository metadata.
 - [x] Tutor application: gender, email, phone, kebele/woreda/zone/region; private R2 uploads (CV, certificate required; experience letter, conduct/award optional); admin sees details + document links. Owner confirmed database/005-applications-plans.sql applied successfully on 2 Dec 2026.
 - [x] Subscription plans Basic/Standard/Pro editable by admin on /admin, shown on /pricing (defaults until SQL is run).

@@ -7,9 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { T, useLang } from "@/lib/i18n";
-import { listAuditLogs, getAuditLogDetail, getAuditLogFilters } from "@/lib/audit-log.functions";
-
-type AuditLogRow = Awaited<ReturnType<typeof listAuditLogs>>["rows"][number];
+import {
+  getAuditLogDetail,
+  getAuditLogFilters,
+  listAuditLogs,
+  type AuditLogDetail,
+  type AuditLogRow,
+} from "@/lib/audit-log.functions";
 
 const ACTION_ICONS: Record<string, typeof Activity> = {
   created: User,
@@ -73,7 +77,7 @@ export function AuditLogTable() {
   }>({ objectTypes: [], actions: [], actors: [] });
   const [busy, setBusy] = useState(false);
   const [detailBusy, setDetailBusy] = useState(false);
-  const [detail, setDetail] = useState<Awaited<ReturnType<typeof getAuditLogDetail>>> | null>(null);
+  const [detail, setDetail] = useState<AuditLogDetail | null>(null);
   const [error, setError] = useState("");
   const [openFilters, setOpenFilters] = useState(false);
   const detailModalRef = useRef<HTMLDivElement>(null);
@@ -134,7 +138,7 @@ export function AuditLogTable() {
 
   const metadataEntries = useMemo(() => {
     if (!detail || !detail.metadata || Object.keys(detail.metadata).length === 0) return [];
-    return Object.entries(detail.metadata).filter(([, v]) => v !== null && v !== undefined && v !== "");
+    return Object.entries(detail.metadata).filter(([, v]) => v !== "");
   }, [detail]);
 
   return (
@@ -454,9 +458,7 @@ export function AuditLogTable() {
                     {metadataEntries.map(([key, value]) => (
                       <div key={key} className="flex justify-between text-sm">
                         <span className="text-muted-foreground">{key}</span>
-                        <span className="break-all font-mono text-xs">
-                          {typeof value === "object" ? JSON.stringify(value) : String(value)}
-                        </span>
+                        <span className="break-all font-mono text-xs">{value}</span>
                       </div>
                     ))}
                   </div>

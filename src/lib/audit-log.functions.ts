@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-type AuditLogRow = {
+/** One audit-log row as returned to the admin UI. */
+export type AuditLogRow = {
   id: string;
   actorName: string;
   actorEmail: string;
@@ -11,9 +12,35 @@ type AuditLogRow = {
   objectReference: string | null;
   action: string;
   actionDetail: string;
-  metadata: Record<string, unknown>;
+  /** Flattened to strings so the value is always serializable across the server-function boundary. */
+  metadata: Record<string, string>;
   createdAt: string;
 };
+
+/** A single audit-log row plus the acting account's id. */
+export type AuditLogDetail = AuditLogRow & { actorId: string | null };
+
+/**
+ * jsonb metadata arrives as arbitrary JSON. Server functions may only return
+ * serializable values, so nested objects are stringified and anything else is dropped.
+ */
+function flattenMetadata(value: unknown): Record<string, string> {
+  let source = value;
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source);
+    } catch {
+      return {};
+    }
+  }
+  const out: Record<string, string> = {};
+  if (!source || typeof source !== "object" || Array.isArray(source)) return out;
+  for (const [key, raw] of Object.entries(source as Record<string, unknown>)) {
+    if (raw === null || raw === undefined) continue;
+    out[key] = typeof raw === "object" ? JSON.stringify(raw) : String(raw);
+  }
+  return out;
+}
 
 function parseSearchParams(url: string): Record<string, string> {
   try {
@@ -115,7 +142,7 @@ export const listAuditLogs = (createServerFn({ method: "GET" })
         objectReference: r["object_reference"] ? String(r["object_reference"]) : null,
         action: String(r["action"]),
         actionDetail: String(r["action_detail"]),
-        metadata: (r["metadata"] as Record<string, unknown> | null) ?? {},
+        metadata: flattenMetadata(r["metadata"]),
         createdAt: String(r["created_at"]),
       })),
       total,
@@ -156,7 +183,7 @@ export const getAuditLogDetail = (createServerFn({ method: "GET" })
       objectReference: row["object_reference"] ? String(row["object_reference"]) : null,
       action: String(row["action"]),
       actionDetail: String(row["action_detail"]),
-      metadata: (row["metadata"] as Record<string, unknown> | null) ?? {},
+      metadata: flattenMetadata(row["metadata"]),
       createdAt: String(row["created_at"]),
     };
   })) as any;
