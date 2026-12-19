@@ -27,11 +27,13 @@ import { formatClassTime, zoneLabel } from "@/lib/time";
 import { TelegramRequestTable } from "@/components/telegram-request-table";
 import { TelegramUserDirectory } from "@/components/telegram-user-directory";
 import { DashboardStatGrid } from "@/components/dashboard-stat-card";
+import { AdminRoleManagement } from "@/components/admin-role-management";
+import { listVerifiedRoleAccounts } from "@/lib/role-management.functions";
 
 export const Route = createFileRoute("/_member/admin")({
   validateSearch: (search: Record<string, unknown>): { section?: string } => { const section = search["section"]; return typeof section === "string" ? { section } : {}; },
   beforeLoad: ({ context }) => { if (!context.account.roles.includes("admin")) throw redirect({ to: "/account" }); },
-  loader: async () => { const [admin, plans, billing, scheduleOptions, classes, resources] = await Promise.all([getPrivateAdmin(), listPlans(), getPrivateBillingSetup(), getClassSchedulingOptions(), getMyClasses(), getTutorResources()]); return { ...admin, plans, billing, scheduleOptions, classes, resources }; },
+  loader: async () => { const [admin, plans, billing, scheduleOptions, classes, resources, roleAccounts] = await Promise.all([getPrivateAdmin(), listPlans(), getPrivateBillingSetup(), getClassSchedulingOptions(), getMyClasses(), getTutorResources(), listVerifiedRoleAccounts()]); return { ...admin, plans, billing, scheduleOptions, classes, resources, roleAccounts }; },
   head: () => accountHead("Private administration", "Private tutor applications, plans and Telegram requests at Raey Tutors."),
   component: Admin,
 });
@@ -120,6 +122,7 @@ function Admin() {
     {section === "email-alerts" && <AdminEmailAlerts />}
     {section === "policies" && <AdminPolicies />}
     {section === "audit-log" && <AuditLogTable />}
+    {section === "roles" && <AdminRoleManagement accounts={data.roleAccounts} />}
     <section id="classes" hidden={section !== "classes"} className="mt-10 scroll-mt-6"><h2 className="text-2xl font-semibold"><T>Class calendar</T></h2><p className="mt-1 text-sm text-muted-foreground"><T>Schedule active-plan sessions in Addis Ababa time</T> ({zoneLabel()}). <T>Meeting links are private to assigned accounts.</T></p><ClassScheduler options={data.scheduleOptions} busy={busy} onSave={(payload) => void run(() => scheduleClass({ data: payload }))} /><ClassList classes={data.classes} /></section>
     <section id="applications" hidden={section !== "applications"} className="mt-10 scroll-mt-6"><h2 className="text-2xl font-semibold"><T>Tutor applications</T></h2><p className="mt-1 text-sm text-muted-foreground"><T>Search, filter, and open an application to review its documents and history.</T></p><ApplicationReviewTable applications={data.applications} reviews={data.reviews} /></section>
     <section id="plans" hidden={section !== "plans"} className="mt-12 scroll-mt-6"><h2 className="text-2xl font-semibold"><T>Subscription plans</T></h2><p className="mt-1 text-sm text-muted-foreground"><T>Changes show on the public pricing page right away.</T></p><div className="mt-6 grid gap-4 md:grid-cols-3">{data.plans.map((p) => <PlanEditor key={p.id} plan={p} busy={busy} onSave={(np) => void run(() => savePlan({ data: np }))} />)}</div></section>

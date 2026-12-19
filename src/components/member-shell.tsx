@@ -1,4 +1,4 @@
-import { Activity, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, Mail, MessageCircle, Settings2, Star, UserRound, Users, FolderOpen, Menu, X } from "lucide-react";
+import { Activity, BookOpen, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, Mail, MessageCircle, Settings2, Star, UserRound, Users, FolderOpen, Menu, X, ShieldCheck } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Logo, LanguageSwitch, ProfileMenu } from "@/components/site-chrome";
@@ -60,6 +60,7 @@ const adminNav: NavItem[] = [
   { kind: "section", path: "/admin", section: "requests", label: "Telegram requests", icon: MessageCircle },
   { kind: "section", path: "/admin", section: "testimonials", label: "Testimonial moderation", icon: Star },
   { kind: "section", path: "/admin", section: "resources", label: "Course resources", icon: FolderOpen },
+  { kind: "section", path: "/admin", section: "roles", label: "Account roles", icon: ShieldCheck },
   { kind: "section", path: "/account", section: "profile", label: "Account details", icon: UserRound },
 ];
 
