@@ -45,6 +45,14 @@ export const submitApplication = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { hasDb } = await import("./telegram.server");
     if (!hasDb()) return { ok: true, demo: true }; // static demo mode: nothing stored
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    const account = await requireAccount(getRequest().headers);
+    const eligible = account.user.accountType === "tutor_applicant" || account.roles.some((role) => ["parent", "student", "tutor"].includes(role));
+    if (!eligible) throw new Error("Create a tutor applicant account or sign in with a verified account before submitting your application.");
+    if (account.user.email.trim().toLowerCase() !== data.fields.email.trim().toLowerCase()) {
+      throw new Error("Use the same verified email address as your signed-in account on the tutor application.");
+    }
     const { checkUpload, checkUploadContent, privateBucket, UPLOAD_TYPES } = await import("./uploads.server");
     const payloads = [] as { kind: typeof DOC_KINDS[number]; file: File; bytes: ArrayBuffer }[];
     let totalBytes = 0;

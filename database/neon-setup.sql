@@ -46,6 +46,7 @@ create index if not exists idx_bot_requests_open on bot_requests (status, create
 -- Also run database/005-applications-plans.sql (application details + subscription plans).
 -- Also run database/006-application-review-history.sql (private admin review notes/history).
 -- Also run database/007-student-age-gate.sql (self-declared 13+ independent student accounts).
+-- Then run database/028-tutor-applicant-accounts.sql before enabling tutor applicant sign-up.
 -- Also run database/008-managed-children.sql (parent-owned under-13 child records).
 -- Also run database/009-manual-billing-setup.sql before setting payment destinations/terms.
 -- Also run database/010-manual-payments.sql before accepting payment submissions.

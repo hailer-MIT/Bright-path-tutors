@@ -1,6 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { GraduationCap, LogOut, Menu, Moon, ShieldCheck, Sun, User } from "lucide-react";
+import { LogOut, Menu, Moon, ShieldCheck, Sun, User } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -22,9 +22,7 @@ const nav = [
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2 font-display text-lg font-semibold text-primary">
-      <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <GraduationCap className="h-4 w-4" />
-      </span>
+      <img src="/raey-tutors-mark.svg" alt="" aria-hidden="true" className="h-9 w-9 shrink-0" />
       {BRAND}
     </Link>
   );

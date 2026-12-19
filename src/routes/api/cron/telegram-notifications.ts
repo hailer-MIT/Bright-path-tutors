@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Cron-triggered runner for Telegram notifications.
-// Claims due telegram deliveries from the generic bpt_notification_deliveries
-// outbox (FOR UPDATE SKIP LOCKED), sends them via Telegram, and finishes each row.
+// Cron-triggered runner for queued email and Telegram notifications.
+// Claims due deliveries from bpt_notification_deliveries (FOR UPDATE SKIP LOCKED),
+// sends them through the configured channel, and finishes each row.
 // Safe to run concurrently: SKIP LOCKED means two cron instances never claim
 // the same row. Bound to 4 pages of 25 so a single cron run stays within timeout;
 // unclaimed rows are picked up by the next run.

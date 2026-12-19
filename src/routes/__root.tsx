@@ -98,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/raey-tutors-mark.svg", type: "image/svg+xml" },
     ],
     // Same-origin file (no inline script, so a strict CSP stays possible): applies the saved
     // theme before first paint so dark mode never flashes light.

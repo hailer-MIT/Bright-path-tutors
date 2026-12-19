@@ -1,4 +1,4 @@
-// Delivery outbox: one durable queue for admin alerts and visitor replies.
+// Delivery outbox: one durable queue for admin alerts, visitor replies and family invites.
 // Rows are claimed with `claim_notification_deliveries` (FOR UPDATE SKIP LOCKED), so a
 // cron run and a request-scoped flush can never send the same message twice.
 import { createServerFn } from "@tanstack/react-start";
@@ -8,7 +8,7 @@ import { tg } from "./telegram.server";
 import { zoneLabel } from "./time";
 
 export type NotificationChannel = "email" | "telegram";
-export type NotificationTemplate = "support_ticket_admin" | "support_reply_visitor" | "booking_request_admin" | "booking_received_visitor";
+export type NotificationTemplate = "support_ticket_admin" | "support_reply_visitor" | "booking_request_admin" | "booking_received_visitor" | "family_invitation";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -117,6 +117,30 @@ export function renderNotification(template: string, payload: Record<string, unk
       ].join("\n");
       return { subject, text };
     }
+    case "family_invitation": {
+      const parentName = str(payload["parentName"], 120) || "A Raey Tutors parent";
+      return {
+        subject: `${parentName} invited you to Raey Tutors`,
+        text: [
+          `Hello, ${parentName} invited you to connect as a family member on Raey Tutors.`,
+          "",
+          "Create or sign in to a Student account using this email address:",
+          "https://raeytutors.com/auth?signup=student&redirect=%2Faccount",
+          "",
+          "After signing in, open Family and children to review the invitation. Students under 13 should be managed by a parent instead of creating an independent account.",
+          "",
+          "If you were not expecting this invitation, you can ignore this email.",
+          "",
+          "---",
+          `ሰላም፣ ${parentName} በRaey Tutors ላይ እንደ ቤተሰብ አባል እንዲገናኙ ጋብዘውዎታል።`,
+          "ይህንን ኢሜይል በመጠቀም የተማሪ መለያ ይፍጠሩ ወይም ይግቡ፦",
+          "https://raeytutors.com/auth?signup=student&redirect=%2Faccount",
+          "ከገቡ በኋላ ግብዣውን ለማየት የቤተሰብ እና ልጆች ገጹን ይክፈቱ።",
+          "",
+          "Raey Tutors · raeytutors.com",
+        ].join("\n"),
+      };
+    }
     default:
       throw new Error(`Unknown notification template: ${str(template, 64)}`);
   }
@@ -180,6 +204,26 @@ export const getEmailDeliveryIssueCount = createServerFn({ method: "GET" })
     await requireAccount(getRequest().headers, true);
     const result = await accountSql("select count(*)::int as n from public.bpt_notification_deliveries where channel='email' and status in ('failed','dead')");
     return Number(result.rows[0]?.["n"] ?? 0);
+  });
+
+/** Admin-only recent failure details; provider secrets and response bodies are never stored. */
+export const listEmailDeliveryIssues = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+    const { requireAccount } = await import("./accounts.server");
+    setResponseHeader("Cache-Control", "private, no-store");
+    await requireAccount(getRequest().headers, true);
+    const result = await accountSql(
+      `select id,recipient,template,status,attempts,last_error,updated_at
+       from public.bpt_notification_deliveries
+       where channel='email' and status in ('failed','dead')
+       order by updated_at desc limit 30`,
+    );
+    return result.rows.map((row) => ({
+      id: String(row["id"]), recipient: String(row["recipient"]), template: String(row["template"]),
+      status: String(row["status"]), attempts: Number(row["attempts"] ?? 0),
+      error: String(row["last_error"] ?? "Delivery failed."), updatedAt: String(row["updated_at"]),
+    }));
   });
 
 /** Add an admin notification email. Rejects locked emails and duplicates. */

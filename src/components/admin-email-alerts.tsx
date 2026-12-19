@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { T, useLang } from "@/lib/i18n";
-import { addAdminNotificationEmail, getEmailDeliveryIssueCount, listAdminNotificationEmails, removeAdminNotificationEmail } from "@/lib/notify.server";
+import { addAdminNotificationEmail, getEmailDeliveryIssueCount, listAdminNotificationEmails, listEmailDeliveryIssues, removeAdminNotificationEmail } from "@/lib/notify.server";
 
 export function AdminEmailAlerts() {
   const { t } = useLang();
   const list = useServerFn(listAdminNotificationEmails);
   const getIssues = useServerFn(getEmailDeliveryIssueCount);
+  const getIssueDetails = useServerFn(listEmailDeliveryIssues);
   const add = useServerFn(addAdminNotificationEmail);
   const remove = useServerFn(removeAdminNotificationEmail);
 
@@ -19,18 +20,20 @@ export function AdminEmailAlerts() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [deliveryIssues, setDeliveryIssues] = useState<number | null>(null);
+  const [deliveryDetails, setDeliveryDetails] = useState<Array<{ id: string; recipient: string; template: string; status: string; attempts: number; error: string; updatedAt: string }>>([]);
 
   const refresh = useCallback(async () => {
     try {
-      const [emailResult, issueResult] = await Promise.allSettled([list(), getIssues()]);
+      const [emailResult, issueResult, detailResult] = await Promise.allSettled([list(), getIssues(), getIssueDetails()]);
       if (emailResult.status === "rejected") throw emailResult.reason;
       setEmails(emailResult.value);
       setDeliveryIssues(issueResult.status === "fulfilled" ? issueResult.value : null);
+      setDeliveryDetails(detailResult.status === "fulfilled" ? detailResult.value : []);
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Email addresses could not be loaded.");
     }
-  }, [list]);
+  }, [list, getIssues, getIssueDetails]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -105,6 +108,17 @@ export function AdminEmailAlerts() {
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{t("Add another admin address to receive alerts.")}</p>
       </div>
+
+      {deliveryDetails.length > 0 && <div className="mt-6 overflow-x-auto rounded-xl border p-4">
+        <h3 className="font-semibold"><T>Recent failed email deliveries</T></h3>
+        <p className="mt-1 text-sm text-muted-foreground"><T>Failed messages retry automatically. Provider acceptance does not guarantee inbox delivery; check the provider activity and the recipient's spam folder.</T></p>
+        <table className="mt-4 w-full min-w-[720px] text-left text-sm">
+          <thead><tr><th className="p-2"><T>Recipient</T></th><th className="p-2"><T>Message type</T></th><th className="p-2"><T>Status</T></th><th className="p-2"><T>Attempts</T></th><th className="p-2"><T>Last error</T></th><th className="p-2"><T>Updated</T></th></tr></thead>
+          <tbody className="divide-y">{deliveryDetails.map((issue) => <tr key={issue.id}>
+            <td className="p-2">{issue.recipient}</td><td className="p-2">{t(issue.template)}</td><td className="p-2">{t(issue.status)}</td><td className="p-2">{issue.attempts}</td><td className="max-w-72 p-2 text-muted-foreground">{t(issue.error)}</td><td className="p-2">{new Date(issue.updatedAt).toLocaleString()}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
 
       <div className="mt-6">
         <table className="w-full text-left border-collapse">

@@ -14,23 +14,15 @@ type NavItem =
 
 const parentNav: NavItem[] = [
   { kind: "section", path: "/account", section: "overview", label: "Overview", icon: LayoutDashboard },
-  { kind: "section", path: "/account", section: "profile", label: "Personal details", icon: UserRound },
   { kind: "section", path: "/account", section: "family", label: "Family and children", icon: Users },
-  { kind: "section", path: "/account", section: "telegram", label: "Telegram link", icon: MessageCircle },
   { kind: "section", path: "/account", section: "classes", label: "Classes and progress", icon: BookOpen },
   { kind: "section", path: "/account", section: "resources", label: "Course resources", icon: FolderOpen },
-  { kind: "section", path: "/account", section: "testimonials", label: "Testimonials", icon: Star },
-  { kind: "section", path: "/account", section: "payments", label: "Payments and plans", icon: CreditCard },
 ];
 
 const studentNav: NavItem[] = [
   { kind: "section", path: "/student", section: "overview", label: "Overview", icon: LayoutDashboard },
   { kind: "section", path: "/student", section: "classes", label: "My classes and progress", icon: BookOpen },
   { kind: "section", path: "/student", section: "resources", label: "Course resources", icon: FolderOpen },
-  { kind: "section", path: "/account", section: "profile", label: "Account details", icon: UserRound },
-  { kind: "section", path: "/account", section: "testimonials", label: "Testimonials", icon: Star },
-  { kind: "section", path: "/account", section: "payments", label: "Payments and plans", icon: CreditCard },
-  { kind: "section", path: "/account", section: "telegram", label: "Telegram link", icon: MessageCircle },
 ];
 
 const tutorNav: NavItem[] = [
@@ -39,8 +31,6 @@ const tutorNav: NavItem[] = [
   { kind: "section", path: "/tutor", section: "students", label: "My students", icon: Users },
   { kind: "section", path: "/tutor", section: "classes", label: "My classes", icon: CalendarDays },
   { kind: "section", path: "/tutor", section: "resources", label: "Course resources", icon: FolderOpen },
-  { kind: "section", path: "/account", section: "profile", label: "Account details", icon: UserRound },
-  { kind: "section", path: "/account", section: "telegram", label: "Telegram link", icon: MessageCircle },
 ];
 
 const adminNav: NavItem[] = [
@@ -61,15 +51,27 @@ const adminNav: NavItem[] = [
   { kind: "section", path: "/admin", section: "testimonials", label: "Testimonial moderation", icon: Star },
   { kind: "section", path: "/admin", section: "resources", label: "Course resources", icon: FolderOpen },
   { kind: "section", path: "/admin", section: "roles", label: "Account roles", icon: ShieldCheck },
-  { kind: "section", path: "/account", section: "profile", label: "Account details", icon: UserRound },
 ];
 
 function navGroupsFor(roles: string[]) {
+  const accountNav: NavItem[] = [
+    { kind: "section", path: "/account", section: "profile", label: "Account details", icon: UserRound },
+    ...(roles.some((role) => ["parent", "student", "tutor"].includes(role))
+      ? [{ kind: "section" as const, path: "/account" as const, section: "telegram", label: "Telegram link", icon: MessageCircle }]
+      : []),
+    ...(roles.some((role) => ["parent", "student"].includes(role))
+      ? [
+          { kind: "section" as const, path: "/account" as const, section: "testimonials", label: "Testimonials", icon: Star },
+          { kind: "section" as const, path: "/account" as const, section: "payments", label: "Payments and plans", icon: CreditCard },
+        ]
+      : []),
+  ];
   return [
     ...(roles.includes("parent") ? [{ label: "Parent", items: parentNav }] : []),
     ...(roles.includes("student") ? [{ label: "Student", items: studentNav }] : []),
     ...(roles.includes("tutor") ? [{ label: "Tutor", items: tutorNav }] : []),
     ...(roles.includes("admin") ? [{ label: "Admin", items: adminNav }] : []),
+    ...(accountNav.length ? [{ label: "Account", items: accountNav }] : []),
   ];
 }
 

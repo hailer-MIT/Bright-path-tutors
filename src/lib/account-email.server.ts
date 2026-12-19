@@ -52,9 +52,3 @@ export async function sendAccountEmail(to: string, url: string, reset: boolean) 
     : `Welcome to Raey Tutors!\n\nPlease confirm your email address to activate your account:\n${url}\n\nIf you did not create an account, you can ignore this email.\n\nRaey Tutors · raeytutors.com`;
   return deliverAccountEmail(to, subject, text);
 }
-
-export async function sendFamilyInvitationEmail(to: string, parentName: string) {
-  const safeName = parentName.replace(/[\r\n]/g, " ").trim().slice(0, 120) || "A Raey Tutors parent";
-  const text = `${safeName} invited you to connect as a family member on Raey Tutors.\n\nTo review the invitation, sign in or create a Raey Tutors student account with this email address, then open Family and children in your account:\nhttps://raeytutors.com/auth\n\nIf you were not expecting this invitation, you can ignore this email.\n\n---\n${safeName} በRaey Tutors ላይ እንደ ቤተሰብ አባል እንዲገናኙ ጋብዘውዎታል። ግብዣውን ለማየት በዚህ ኢሜይል ወደ መለያዎ ይግቡ ወይም የተማሪ መለያ ይፍጠሩ።\n\nRaey Tutors · raeytutors.com`;
-  return deliverAccountEmail(to, `${safeName} invited you to Raey Tutors`, text);
-}

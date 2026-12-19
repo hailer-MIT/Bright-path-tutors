@@ -19,7 +19,7 @@
     "BETTER_AUTH_URL": "https://raeytutors.com",
     "TELEGRAM_BOT_USERNAME": "BrightPathTutors_bot"
   },
-  // Phase 4: Telegram notification cron (free plan: 3 triggers allowed).
+  // Phase 4: Email and Telegram notification outbox cron (free plan: 3 triggers allowed).
   // 15-minute schedule ≈ 2,880 invocations/day, far under the 100k/day free limit.
   "crons": [
     { "cron": "*/15 * * * *", "entrypoint": "api/cron/telegram-notifications" }

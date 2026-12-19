@@ -19,6 +19,6 @@ export function assertVerified(user: { emailVerified: boolean } | null | undefin
 export function assertAdmin(roles: readonly string[]) {
   if (!roles.includes("admin")) throw new Error("Administrator access required.");
 }
-export function safeAccountRedirect(value: unknown): "/account" | "/admin" | "/student" | "/tutor" {
-  return value === "/admin" || value === "/student" || value === "/tutor" ? value : "/account";
+export function safeAccountRedirect(value: unknown): "/account" | "/admin" | "/student" | "/tutor" | "/apply" {
+  return value === "/admin" || value === "/student" || value === "/tutor" || value === "/apply" ? value : "/account";
 }

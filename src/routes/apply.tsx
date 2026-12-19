@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,11 @@ import { SUBJECT_KEYS } from "@/lib/subjects";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { submitApplication } from "@/lib/applications.functions";
+import { getAccountState } from "@/lib/account.functions";
 import { T, useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/apply")({
+  loader: () => getAccountState(),
   head: () => ({
     meta: [
       { title: "Become a tutor — Raey Tutors" },
@@ -40,10 +42,13 @@ function Field({ name, label, saved, keep, ...rest }: { name: string; label: str
 
 function Apply() {
   const { t } = useLang();
+  const accountState = Route.useLoaderData();
   const [step, setStep] = useState(1);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<Record<string, string>>(() => ({
+    ...(accountState.account?.user.emailVerified ? { full_name: accountState.account.user.name, email: accountState.account.user.email } : {}),
+  }));
   const submit = useServerFn(submitApplication);
   const done = step > 3;
   const keep = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setSaved({ ...saved, [e.target.name]: e.target.value });
@@ -75,6 +80,15 @@ function Apply() {
             <h2 className="mt-4 text-2xl font-semibold"><T>Application received</T></h2>
             <p className="mt-2 text-muted-foreground"><T>Thank you! Your application is now in our review queue. We'll contact you soon.</T></p>
           </div>
+        ) : !accountState.account?.user.emailVerified && accountState.configured ? (
+          <div className="space-y-4 rounded-2xl border bg-card p-6">
+            <h2 className="text-xl font-semibold"><T>Create an account before applying</T></h2>
+            <p className="text-sm text-muted-foreground"><T>Use a Tutor applicant account and the same verified email address on your application. Tutor access is granted only after an administrator approves and links your application.</T></p>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild><Link to="/auth" search={{ signup: "tutor", redirect: "/apply" }}><T>Create tutor applicant account</T></Link></Button>
+              <Button asChild variant="outline"><Link to="/auth" search={{ redirect: "/apply" }}><T>I already have an account</T></Link></Button>
+            </div>
+          </div>
         ) : (
           <form className="space-y-5 rounded-2xl border bg-card p-6" onSubmit={onSubmit}>
             <div className="flex gap-2">{[1, 2, 3].map((s) => <div key={s} className={`h-1.5 flex-1 rounded-full ${s <= step ? "bg-primary" : "bg-muted"}`} />)}</div>
@@ -86,7 +100,7 @@ function Apply() {
                   <option value="" disabled>{t("Select…")}</option><option value="female">{t("Female")}</option><option value="male">{t("Male")}</option>
                 </select></div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field name="email" label="Email" type="email" saved={saved} keep={keep} required />
+                <Field name="email" label="Email" type="email" saved={saved} keep={keep} required readOnly={Boolean(accountState.account?.user.emailVerified)} />
                 <Field name="phone" label="Phone" saved={saved} keep={keep} required placeholder="+251…" />
               </div>
               <Field name="telegram" label="Telegram username" saved={saved} keep={keep} placeholder="@username" />

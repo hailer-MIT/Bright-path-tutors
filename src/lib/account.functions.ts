@@ -91,16 +91,27 @@ export const inviteStudent = createServerFn({ method: "POST" })
     const account = await requireAccount(getRequest().headers);
     if (!account.roles.includes("parent")) throw new Error("Parent access required.");
     if (account.user.email.toLowerCase() === data.email.toLowerCase()) throw new Error("Choose another account.");
-    const result = await accountSql("insert into public.bpt_family_invitations(parent_id,student_email) select $1,lower($2) where (select count(*) from public.bpt_family_invitations where parent_id=$1 and created_at>now()-interval '1 day')<10 on conflict(parent_id,student_email) do update set expires_at=now()+interval '7 days' where public.bpt_family_invitations.status='pending' returning id", [account.user.id, data.email]);
+    const recipient = data.email.trim().toLowerCase();
+    const result = await accountSql(
+      `with saved as (
+         insert into public.bpt_family_invitations(parent_id,student_email)
+         select $1,$2 where (select count(*) from public.bpt_family_invitations where parent_id=$1 and created_at>now()-interval '1 day')<10
+         on conflict(parent_id,student_email) do update set expires_at=now()+interval '7 days'
+         where public.bpt_family_invitations.status='pending'
+         returning id,expires_at
+       ), queued as (
+         insert into public.bpt_notification_deliveries(channel,recipient,template,payload,dedupe_key)
+         select 'email',$2,'family_invitation',jsonb_build_object('parentName',$3),
+           'family-invite:' || saved.id::text || ':' || md5(saved.expires_at::text)
+         from saved
+         on conflict (dedupe_key) where dedupe_key is not null do nothing
+         returning id
+       )
+       select saved.id from saved join queued on true`,
+      [account.user.id, recipient, account.user.name],
+    );
     if (!result.rows.length) throw new Error("This invitation cannot be sent again or the daily invitation limit was reached.");
-    try {
-      const { sendFamilyInvitationEmail } = await import("./account-email.server");
-      await sendFamilyInvitationEmail(data.email, account.user.name);
-    } catch (error) {
-      console.error("Family invitation email delivery failed.", error instanceof Error ? error.message : "Unknown provider error");
-      throw new Error("The invitation was saved, but its email could not be sent. Check the email provider configuration and try again.");
-    }
-    return { ok: true, emailSent: true };
+    return { ok: true, emailQueued: true };
   });
 export const respondToFamilyInvite = createServerFn({ method: "POST" })
   .validator((d) => z.object({ id: z.string().uuid(), accept: z.boolean() }).parse(d))

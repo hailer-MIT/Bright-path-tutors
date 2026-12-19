@@ -5,7 +5,7 @@ import { PublicPage } from "@/components/site-chrome";
 import { T, useLang } from "@/lib/i18n";
 import { testimonials, tutors } from "@/lib/demo-data";
 import { getPublicTestimonials } from "@/lib/testimonials.functions";
-import hero from "@/assets/hero.jpg";
+import hero from "@/assets/hero-raey-classroom.png";
 
 export const Route = createFileRoute("/")({
   loader: () => getPublicTestimonials(),
@@ -59,7 +59,7 @@ function Home() {
           </div>
         </div>
         <div className="relative">
-          <img src={hero} alt={tr("A tutor helping a student with her notebook")} width={1280} height={960} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-xl" />
+          <img src={hero} alt={tr("A teacher and student studying together at a shared table")} width={1448} height={1088} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-xl" />
           <div className="absolute -bottom-5 left-4 rounded-2xl border bg-card p-4 shadow-lg">
             <p className="text-xs text-muted-foreground"><T>Weekly report · Ruth, Grade 11</T></p>
             <p className="mt-1 font-medium"><T>Attendance 92% · Avg score 81</T> <span className="text-success">↑ 23</span></p>

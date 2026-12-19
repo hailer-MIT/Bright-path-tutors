@@ -13,14 +13,14 @@ import { safeAccountRedirect } from "@/lib/account-policy";
 import { isAtLeast13InAddis } from "@/lib/account-policy";
 import { T, useLang } from "@/lib/i18n";
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { redirect?: "/account" | "/admin" | "/student" | "/tutor" } => s["redirect"] === undefined ? {} : ({ redirect: safeAccountRedirect(s["redirect"]) }),
+  validateSearch: (s: Record<string, unknown>): { redirect?: "/account" | "/admin" | "/student" | "/tutor" | "/apply"; signup?: "tutor" | "student" } => ({ ...(s["redirect"] === undefined ? {} : { redirect: safeAccountRedirect(s["redirect"]) }), ...(s["signup"] === "tutor" || s["signup"] === "student" ? { signup: s["signup"] } : {}) }),
   loader: () => getAccountState(), head: () => accountHead("Sign in", "Sign in to your Raey Tutors account."), component: Auth,
 });
 function Auth() {
   const { t } = useLang();
   const state = Route.useLoaderData(); const search = Route.useSearch(); const router = useRouter(); const queries = useQueryClient();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
-  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [accountType, setAccountType] = useState<"parent" | "student">("parent");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">(() => search.signup ? "signup" : "login");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [accountType, setAccountType] = useState<"parent" | "student" | "tutor_applicant">(() => search.signup === "tutor" ? "tutor_applicant" : search.signup === "student" ? "student" : "parent");
   const title = t(mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back");
   return <PublicPage><section className="mx-auto max-w-md px-4 py-14">
     <LockKeyhole className="h-8 w-8 text-primary" /><h1 className="mt-5 text-3xl font-semibold">{title}</h1>
@@ -38,7 +38,8 @@ function Auth() {
         } else if (mode === "signup") {
           const dateOfBirth = String(form.get("dateOfBirth") ?? "");
           if (!isAtLeast13InAddis(dateOfBirth)) throw new Error(t("People under 13 cannot create an independent account. A parent should create and manage the child's account."));
-          const result = await accountClient.signUp.email({ email, password, name: String(form.get("name")), accountType, dateOfBirth, callbackURL: `${window.location.origin}/auth` });
+          const callback = search.redirect ? `/auth?redirect=${encodeURIComponent(search.redirect)}` : "/auth";
+          const result = await accountClient.signUp.email({ email, password, name: String(form.get("name")), accountType, dateOfBirth, callbackURL: `${window.location.origin}${callback}` });
           if (result.error) throw new Error(result.error.message);
           setNotice(t("Check your email and confirm your account before signing in."));
         } else {
@@ -49,7 +50,7 @@ function Auth() {
       } catch (err) { setError(err instanceof Error ? err.message : t("Unable to continue. Try again.")); } finally { setBusy(false); }
     }}>
       {mode === "signup" && <div className="space-y-2"><Label htmlFor="name"><T>Full name</T></Label><Input id="name" name="name" required minLength={2} maxLength={120} autoComplete="name" /></div>}
-      {mode === "signup" && <><div className="space-y-2"><Label htmlFor="accountType"><T>Account type</T></Label><select id="accountType" name="accountType" value={accountType} onChange={(e) => setAccountType(e.target.value === "student" ? "student" : "parent")} className="h-10 w-full rounded-md border bg-background px-3"><option value="parent">{t("Parent / family")}</option><option value="student">{t("Student (13 or older)")}</option></select></div><div className="space-y-2"><Label htmlFor="dateOfBirth"><T>Date of birth</T></Label><Input id="dateOfBirth" name="dateOfBirth" type="date" required max={new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Addis_Ababa" })} /><p className="text-xs text-muted-foreground"><T>People under 13 cannot create an independent account. A parent creates and manages the child's account.</T></p></div></>}
+      {mode === "signup" && <><div className="space-y-2"><Label htmlFor="accountType"><T>Account type</T></Label><select id="accountType" name="accountType" value={accountType} onChange={(e) => setAccountType(e.target.value === "student" ? "student" : e.target.value === "tutor_applicant" ? "tutor_applicant" : "parent")} className="h-10 w-full rounded-md border bg-background px-3"><option value="parent">{t("Parent / family")}</option><option value="student">{t("Student (13 or older)")}</option><option value="tutor_applicant">{t("Tutor applicant")}</option></select>{accountType === "tutor_applicant" && <p className="text-xs text-muted-foreground"><T>This account will not have Tutor access until an administrator approves and links your application.</T></p>}</div><div className="space-y-2"><Label htmlFor="dateOfBirth"><T>Date of birth</T></Label><Input id="dateOfBirth" name="dateOfBirth" type="date" required max={new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Addis_Ababa" })} /><p className="text-xs text-muted-foreground"><T>People under 13 cannot create an independent account. A parent creates and manages the child's account.</T></p></div></>}
       <div className="space-y-2"><Label htmlFor="email"><T>Email</T></Label><Input id="email" name="email" type="email" required maxLength={254} autoComplete="email" /></div>
       {mode !== "forgot" && <div className="space-y-2"><Label htmlFor="password"><T>Password</T></Label><Input id="password" name="password" type="password" required minLength={mode === "signup" ? 12 : 1} maxLength={128} autoComplete={mode === "signup" ? "new-password" : "current-password"} />{mode === "signup" && <p className="text-xs text-muted-foreground"><T>At least 12 characters.</T></p>}</div>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
